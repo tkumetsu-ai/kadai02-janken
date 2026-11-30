@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="js/jquery-2.1.3.min.js"></script>
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/style.css">
+    <title>JANKEN BATTLE</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>JANKEN BATTLE</h1>
+    </header>
+
+    <main>
+        <!-- ===== スタート画面：CPUの性格を選ぶ ===== -->
+        <section id="start-screen" class="screen">
+            <h2 class="start-title">対戦するCPUの性格を選んでください</h2>
+            <div class="personality-list">
+                <button class="personality" data-type="aggressive">
+                    <span class="key">1</span><strong>攻撃型</strong><small>BPを多めに使う</small>
+                </button>
+                <button class="personality" data-type="defensive">
+                    <span class="key">2</span><strong>防御型</strong><small>DPを多めに使う</small>
+                </button>
+                <button class="personality" data-type="balanced">
+                    <span class="key">3</span><strong>バランス型</strong><small>BPとDPを均等に使う</small>
+                </button>
+                <button class="personality" data-type="random">
+                    <span class="key">4</span><strong>気まぐれ型</strong><small>完全にランダム</small>
+                </button>
+            </div>
+
+            <div class="rules">
+                <h3>ルール</h3>
+                <ul>
+                    <li>LIFE 5・BP 10・DP 10 でスタート（ラウンドごとにリセット）</li>
+                    <li>勝負の前に、使う BP / DP を 0〜残量 の範囲で決める（使った分は消費）</li>
+                    <li>じゃんけんに勝つと相手に <b>1 + (自分のBP − 相手のDP)</b> ダメージ（引き算の結果がマイナスなら0として計算）</li>
+                    <li>あいこのときは BP+DP の合計が大きい方が勝ち、相手に 1 ダメージ（合計が同じなら引き分け）</li>
+                    <li>CPU が使う BP / DP は勝負の瞬間まで見えない</li>
+                    <li><b>起死回生</b>：自分の LIFE が 1・BP と DP が 0・相手の LIFE が 2 以上のとき使える。発動中にじゃんけんで勝つと LIFE を入れ替える（1ラウンドに1回）</li>
+                    <li>3ラウンド制、先に2ラウンド取った方の勝ち</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ===== バトル画面 ===== -->
+        <section id="battle-screen" class="screen hidden">
+            <div id="status-bar">
+                <span class="round">ROUND <b id="round-no">1</b> / 3</span>
+                <span class="turn">TURN <b id="turn-no">1</b></span>
+                <span class="cpu-type">CPU：<b id="cpu-type-label"></b></span>
+            </div>
+
+            <div id="arena">
+                <!-- 左：コンピューター -->
+                <div class="fighter cpu-side" id="cpu">
+                    <h2 class="fighter-name">COMPUTER</h2>
+                    <div class="hand-display" id="cpu-hand">？</div>
+                    <div class="used" id="cpu-used">BP ? / DP ?</div>
+                    <div class="stat">
+                        <span class="label">LIFE</span>
+                        <span class="hearts" id="cpu-life-hearts"></span>
+                        <span class="num" id="cpu-life"></span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">BP</span>
+                        <div class="bar bp"><div class="fill" id="cpu-bp-bar"></div></div>
+                        <span class="num" id="cpu-bp"></span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">DP</span>
+                        <div class="bar dp"><div class="fill" id="cpu-dp-bar"></div></div>
+                        <span class="num" id="cpu-dp"></span>
+                    </div>
+                    <div class="wins">ラウンド勝利 <span class="stars" id="cpu-round-wins"></span></div>
+                    <div class="wins">ターン勝利 <span id="cpu-turn-wins">0</span> 回</div>
+                    <div class="kishi-badge hidden" id="cpu-kishi-badge">起死回生 使用済</div>
+                    <div class="damage-pop" id="cpu-pop"></div>
+                </div>
+
+                <div id="vs">VS</div>
+
+                <!-- 右：ユーザー -->
+                <div class="fighter player-side" id="player">
+                    <h2 class="fighter-name">YOU</h2>
+                    <div class="hand-display" id="player-hand">？</div>
+                    <div class="used" id="player-used">BP - / DP -</div>
+                    <div class="stat">
+                        <span class="label">LIFE</span>
+                        <span class="hearts" id="player-life-hearts"></span>
+                        <span class="num" id="player-life"></span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">BP</span>
+                        <div class="bar bp"><div class="fill" id="player-bp-bar"></div></div>
+                        <span class="num" id="player-bp"></span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">DP</span>
+                        <div class="bar dp"><div class="fill" id="player-dp-bar"></div></div>
+                        <span class="num" id="player-dp"></span>
+                    </div>
+                    <div class="wins">ラウンド勝利 <span class="stars" id="player-round-wins"></span></div>
+                    <div class="wins">ターン勝利 <span id="player-turn-wins">0</span> 回</div>
+                    <div class="kishi-badge hidden" id="player-kishi-badge">起死回生 使用済</div>
+                    <div class="damage-pop" id="player-pop"></div>
+                </div>
+            </div>
+
+            <div id="message">BP / DP を決めて、手を選んでください</div>
+            <div id="breakdown"></div>
+
+            <!-- 操作エリア -->
+            <div id="controls">
+                <div class="selectors">
+                    <div class="selector" data-target="bp">
+                        <span class="label">BP</span>
+                        <button class="step minus" data-delta="-1" title="Q">−</button>
+                        <input type="range" id="sel-bp" min="0" max="10" value="1">
+                        <button class="step plus" data-delta="1" title="W">＋</button>
+                        <span class="value"><b id="sel-bp-val">1</b> / <span id="sel-bp-max">10</span></span>
+                        <span class="keyhint">Q / W</span>
+                    </div>
+                    <div class="selector" data-target="dp">
+                        <span class="label">DP</span>
+                        <button class="step minus" data-delta="-1" title="A">−</button>
+                        <input type="range" id="sel-dp" min="0" max="10" value="1">
+                        <button class="step plus" data-delta="1" title="S">＋</button>
+                        <span class="value"><b id="sel-dp-val">1</b> / <span id="sel-dp-max">10</span></span>
+                        <span class="keyhint">A / S</span>
+                    </div>
+                </div>
+
+                <button id="kishi-btn" disabled>
+                    起死回生 <span class="keyhint">K</span>
+                    <small id="kishi-hint">LIFE 1・BP 0・DP 0・相手 LIFE 2以上で使える</small>
+                </button>
+
+                <ul id="hands">
+                    <li data-hand="グー"><span class="icon">✊</span>グー<span class="keyhint">1</span></li>
+                    <li data-hand="チョキ"><span class="icon">✌️</span>チョキ<span class="keyhint">2</span></li>
+                    <li data-hand="パー"><span class="icon">✋</span>パー<span class="keyhint">3</span></li>
+                </ul>
+            </div>
+
+            <div id="log">
+                <h3>ターンログ</h3>
+                <ol id="log-list"></ol>
+            </div>
+        </section>
+
+        <!-- ラウンド終了・ゲーム終了時に重ねて表示する画面 -->
+        <div id="overlay" class="hidden">
+            <div class="overlay-box">
+                <h2 id="overlay-title"></h2>
+                <p id="overlay-text"></p>
+                <button id="overlay-btn"></button>
+                <small class="keyhint">Enter</small>
+            </div>
+        </div>
+    </main>
+
+    <footer>キー操作：1/2/3 = グー/チョキ/パー　Q/W = BP −/＋　A/S = DP −/＋　K = 起死回生</footer>
+
+    <script src="js/game.js"></script>
+</body>
+
+</html>

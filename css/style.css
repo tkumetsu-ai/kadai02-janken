@@ -1,0 +1,457 @@
+/* ============================================================
+   JANKEN BATTLE
+   ============================================================ */
+:root {
+    --bg: #12141f;
+    --panel: #1d2133;
+    --panel-2: #262b42;
+    --text: #e8ebf5;
+    --muted: #8d93ad;
+    --cpu: #ff5c6c;
+    --player: #4fa3ff;
+    --life: #ff4d6d;
+    --bp: #ff9f43;
+    --dp: #2ed6a5;
+    --gold: #ffd24a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+}
+
+b, strong { font-weight: bold; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+
+header {
+    text-align: center;
+    padding: 14px 0;
+    background: linear-gradient(90deg, var(--cpu), #8a5cff, var(--player));
+}
+header h1 {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, .35);
+}
+
+main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+    position: relative;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 12px;
+}
+
+.keyhint {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid #444b68;
+    border-radius: 4px;
+    padding: 0 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+/* ---------- スタート画面 ---------- */
+.start-title {
+    text-align: center;
+    font-size: 20px;
+    margin: 12px 0 18px;
+}
+.personality-list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+.personality {
+    background: var(--panel);
+    border: 2px solid #343a58;
+    border-radius: 12px;
+    padding: 18px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform .15s, border-color .15s;
+}
+.personality:hover { transform: translateY(-3px); border-color: var(--gold); }
+.personality strong { font-size: 18px; }
+.personality small { color: var(--muted); font-size: 12px; }
+.personality .key {
+    font-size: 12px;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    width: 22px; height: 22px; line-height: 20px;
+    text-align: center;
+}
+.rules {
+    margin-top: 24px;
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 16px 20px;
+}
+.rules h3 { font-weight: bold; margin-bottom: 8px; }
+.rules li { list-style: disc; margin-left: 1.2em; font-size: 14px; margin-bottom: 4px; }
+
+/* ---------- ステータスバー ---------- */
+#status-bar {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+}
+#status-bar b { color: var(--gold); font-size: 22px; }
+#status-bar .cpu-type { font-size: 14px; color: var(--muted); align-self: center; }
+#status-bar .cpu-type b { font-size: 14px; color: var(--cpu); }
+
+/* ---------- 対戦エリア ---------- */
+#arena {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    margin-top: 14px;
+    align-items: stretch;
+}
+#vs {
+    align-self: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--gold);
+    font-style: italic;
+}
+.fighter {
+    position: relative;
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 14px 16px;
+    border-top: 5px solid;
+}
+.cpu-side { border-color: var(--cpu); }
+.player-side { border-color: var(--player); }
+.fighter.pinch { box-shadow: 0 0 0 2px var(--life) inset; }
+
+.fighter-name {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    text-align: center;
+}
+.cpu-side .fighter-name { color: var(--cpu); }
+.player-side .fighter-name { color: var(--player); }
+
+.hand-display {
+    font-size: 72px;
+    text-align: center;
+    height: 100px;
+    line-height: 100px;
+    background: var(--panel-2);
+    border-radius: 12px;
+    margin: 8px 0 4px;
+}
+.cpu-side .hand-display { transform: scaleX(-1); }
+.used {
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.stat {
+    display: grid;
+    grid-template-columns: 42px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+}
+.stat .label { font-size: 13px; font-weight: bold; color: var(--muted); }
+.stat .num { text-align: right; font-size: 14px; }
+.hearts { font-size: 20px; letter-spacing: 2px; }
+.hearts .on { color: var(--life); }
+.hearts .off { color: #3a3f58; }
+.bar {
+    height: 12px;
+    background: #10121c;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.bar .fill { height: 100%; transition: width .5s ease; }
+.bar.bp .fill { background: var(--bp); }
+.bar.dp .fill { background: var(--dp); }
+
+.wins { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.wins .stars { color: var(--gold); font-size: 16px; letter-spacing: 2px; }
+.kishi-badge {
+    margin-top: 6px;
+    font-size: 11px;
+    display: inline-block;
+    background: #5b2a7a;
+    border-radius: 4px;
+    padding: 1px 6px;
+}
+
+/* ダメージ数値のポップ表示 */
+.damage-pop {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--life);
+    text-shadow: 0 0 10px rgba(0, 0, 0, .8);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- メッセージ ---------- */
+#message {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 16px;
+    min-height: 36px;
+}
+#breakdown {
+    text-align: center;
+    font-size: 14px;
+    color: var(--gold);
+    min-height: 22px;
+    margin-top: 4px;
+}
+
+/* ---------- 操作エリア ---------- */
+#controls {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 12px;
+}
+.selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.selector .label { font-weight: bold; width: 26px; }
+.selector[data-target=bp] .label { color: var(--bp); }
+.selector[data-target=dp] .label { color: var(--dp); }
+.selector input[type=range] { flex: 1; }
+.selector[data-target=bp] input { accent-color: var(--bp); }
+.selector[data-target=dp] input { accent-color: var(--dp); }
+.selector .value { min-width: 58px; text-align: right; }
+.selector .value b { font-size: 20px; }
+.selector .step {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: var(--panel-2);
+}
+.selector.fixed { opacity: .45; }
+
+#kishi-btn {
+    display: block;
+    width: 100%;
+    margin: 14px 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid #3a3f58;
+    background: #24273a;
+    color: #5f6584;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+}
+#kishi-btn small { display: block; font-size: 11px; letter-spacing: 0; font-weight: normal; }
+#kishi-btn:disabled { cursor: not-allowed; }
+#kishi-btn.ready {
+    color: #fff;
+    border-color: #b26bff;
+    background: linear-gradient(90deg, #5b2a7a, #8a3ab9);
+    animation: ready-glow 1.2s ease-in-out infinite;
+}
+#kishi-btn.active {
+    color: #1a1000;
+    border-color: var(--gold);
+    background: linear-gradient(90deg, #ffb703, var(--gold));
+    box-shadow: 0 0 18px var(--gold);
+}
+
+#hands {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+#hands li {
+    background: var(--panel-2);
+    border: 2px solid #3a3f58;
+    border-radius: 12px;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform .1s, border-color .1s, background .1s;
+    user-select: none;
+}
+#hands li .icon { display: block; font-size: 40px; }
+#hands li:hover { border-color: var(--player); background: #2c3555; transform: translateY(-2px); }
+#hands li:active { transform: translateY(1px); }
+#hands.disabled li { opacity: .4; pointer-events: none; }
+
+/* ---------- ターンログ ---------- */
+#log {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-top: 12px;
+}
+#log h3 { font-weight: bold; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+#log-list {
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 13px;
+}
+#log-list li {
+    padding: 3px 6px;
+    border-left: 3px solid #3a3f58;
+    margin-bottom: 2px;
+}
+#log-list li.win { border-color: var(--player); }
+#log-list li.lose { border-color: var(--cpu); }
+#log-list li.draw { border-color: var(--muted); }
+#log-list li.round { border-color: var(--gold); color: var(--gold); font-weight: bold; }
+
+/* ---------- オーバーレイ ---------- */
+#overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 12, .78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    animation: fade-in .3s ease;
+}
+.overlay-box {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 32px 48px;
+    text-align: center;
+    animation: zoom-in .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+#overlay-title { font-size: 44px; font-weight: 900; letter-spacing: 0.08em; }
+#overlay.win #overlay-title { color: var(--gold); text-shadow: 0 0 20px rgba(255, 210, 74, .6); }
+#overlay.lose #overlay-title { color: var(--cpu); }
+#overlay-text { margin: 12px 0 20px; color: var(--muted); }
+#overlay-btn {
+    padding: 10px 28px;
+    border-radius: 999px;
+    border: none;
+    background: var(--player);
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* ---------- アニメーション ---------- */
+.pulse { animation: pulse .35s ease; }
+@keyframes pulse {
+    0% { transform: scale(.6); opacity: 0; }
+    60% { transform: scale(1.25); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+.reveal { animation: reveal .4s ease; }
+@keyframes reveal {
+    0% { transform: rotateY(90deg); }
+    100% { transform: rotateY(0); }
+}
+.cpu-side .hand-display.reveal { animation-name: reveal-flip; }
+@keyframes reveal-flip {
+    0% { transform: scaleX(-1) rotateY(90deg); }
+    100% { transform: scaleX(-1) rotateY(0); }
+}
+
+.flash-text { animation: flash-text .8s ease; }
+@keyframes flash-text {
+    0%, 100% { color: var(--muted); }
+    30% { color: var(--gold); }
+}
+
+.shake { animation: shake .45s ease; }
+@keyframes shake {
+    0%, 100% { transform: translateX(0); background: var(--panel); }
+    15% { transform: translateX(-10px); background: #4a1d27; }
+    30% { transform: translateX(9px); }
+    45% { transform: translateX(-7px); }
+    60% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+}
+
+.pop { animation: pop 1s ease forwards; }
+@keyframes pop {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1.3); }
+    70% { opacity: 1; transform: translate(-50%, -20px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(1); }
+}
+
+.glow { animation: glow 1.2s ease; }
+@keyframes glow {
+    0%, 100% { box-shadow: none; }
+    40% { box-shadow: 0 0 40px 8px var(--gold); }
+}
+
+.kishi-flash { animation: kishi-flash 1s ease; }
+@keyframes kishi-flash {
+    0%, 100% { background: var(--bg); }
+    15% { background: #fff6c8; }
+    40% { background: #5b2a7a; }
+}
+
+@keyframes ready-glow {
+    0%, 100% { box-shadow: 0 0 4px #b26bff; }
+    50% { box-shadow: 0 0 18px #b26bff; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zoom-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- スマホ向け ---------- */
+@media (max-width: 640px) {
+    header h1 { font-size: 22px; }
+    .personality-list { grid-template-columns: 1fr 1fr; }
+    #arena { gap: 6px; }
+    #vs { font-size: 16px; }
+    .fighter { padding: 10px 8px; }
+    .hand-display { font-size: 48px; height: 72px; line-height: 72px; }
+    .stat { grid-template-columns: 34px 1fr 40px; gap: 4px; }
+    .hearts { font-size: 14px; letter-spacing: 0; }
+    .selectors { grid-template-columns: 1fr; }
+    #message { font-size: 18px; }
+    .keyhint { display: none; }
+}
