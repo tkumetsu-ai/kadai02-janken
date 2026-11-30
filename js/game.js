@@ -5,7 +5,6 @@ $(function () {
 
     // ---------- 定数 ----------
     const HANDS = ["グー", "チョキ", "パー"];
-    const HAND_ICON = { "グー": "✊", "チョキ": "✌️", "パー": "✋" };
     // キーの手が、値の手に勝つ
     const WINS_AGAINST = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };
 
@@ -21,9 +20,19 @@ $(function () {
         random: { name: "気まぐれ型", bp: [0.0, 1.0], dp: [0.0, 1.0] }
     };
 
+    // 手のアイコン（線画SVG）
+    const HAND_SVG = {
+        "グー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="グー"><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>',
+        "チョキ": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="チョキ"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>',
+        "パー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="パー"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>'
+    };
+    const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" class="%CLS%"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>';
+
     // ---------- 状態 ----------
     let state = null;
-    let busy = false; // 演出中は操作を受け付けない
+    let busy = false;          // 演出中は操作を受け付けない
+    let centerMode = "select"; // 中央パネル："select"（配分中）/ "result"（結果表示）
+    let spinTimer = null;      // CPUの「??」スロット演出
 
     function createFighter(name) {
         return {
@@ -36,6 +45,8 @@ $(function () {
             hand: null,
             useBp: 0,
             useDp: 0,
+            lost: 0,          // 直前のターンで失ったLIFE（ハートが砕ける演出用）
+            gained: 0,        // 起死回生で増えたLIFE
             kishiOn: false,   // 今回のターンで起死回生を発動しているか
             kishiUsed: false  // このラウンドで起死回生を使ったか
         };
@@ -46,7 +57,10 @@ $(function () {
             personality: personalityKey,
             round: 1,
             turn: 1,
-            phase: "select", // select / roundEnd / gameEnd
+            resolvedTurn: 0,
+            phase: "select", // select / roundEnd / gameEnd / demoEnd
+            demo: false,     // 起死回生デモ中か
+            sel: { bp: 1, dp: 1 },
             player: createFighter("YOU"),
             cpu: createFighter("CPU")
         };
@@ -63,19 +77,20 @@ $(function () {
             f.hand = null;
             f.useBp = 0;
             f.useDp = 0;
+            f.lost = 0;
+            f.gained = 0;
             f.kishiOn = false;
             f.kishiUsed = false;
         });
         state.turn = 1;
         state.phase = "select";
-        $("#cpu-hand, #player-hand").text("？");
-        $("#cpu-used").text("BP ? / DP ?");
-        $("#player-used").text("BP - / DP -");
-        $("#message").text("ROUND " + state.round + " START！ BP / DP を決めて、手を選んでください");
-        $("#breakdown").text("");
-        setSelector("bp", 1);
-        setSelector("dp", 1);
-        addLog("— ROUND " + state.round + " START —", "round");
+        state.sel = { bp: 1, dp: 1 };
+        centerMode = "select";
+        clearEffects();
+        setHand("cpu", null);
+        setHand("player", null);
+        $("#c-select-main").text("ROUND " + state.round + " START — BP / DP を決めて勝負");
+        addLog("ROUND " + state.round, "START", "round");
         render();
     }
 
@@ -107,7 +122,12 @@ $(function () {
     function decideCpuAction() {
         const cpu = state.cpu;
         const p = PERSONALITIES[state.personality];
-        cpu.hand = HANDS[randInt(0, HANDS.length - 1)];
+        if (state.demo) {
+            // デモでは必ずユーザーが勝つ：ユーザーの手に負ける手を出す
+            cpu.hand = WINS_AGAINST[state.player.hand];
+        } else {
+            cpu.hand = HANDS[randInt(0, HANDS.length - 1)];
+        }
         cpu.useBp = pickPoint(cpu.bp, p.bp);
         cpu.useDp = pickPoint(cpu.dp, p.dp);
         // 条件を満たしていれば 50% の確率で起死回生を使う
@@ -122,69 +142,78 @@ $(function () {
         const cpu = state.cpu;
 
         player.hand = hand;
-        player.useBp = Math.min(getSelector("bp"), player.bp);
-        player.useDp = Math.min(getSelector("dp"), player.dp);
+        player.useBp = Math.min(state.sel.bp, player.bp);
+        player.useDp = Math.min(state.sel.dp, player.dp);
         if (!canUseKishi(player, cpu)) player.kishiOn = false;
+        player.lost = cpu.lost = 0;
+        player.gained = cpu.gained = 0;
 
         decideCpuAction();
 
-        // 「じゃん・けん・ぽん！」のカウント演出
         busy = true;
+        centerMode = "select";
+        $(".hand-btn").removeClass("picked");
+        $('.hand-btn[data-hand="' + hand + '"]').addClass("picked");
+        setHand("cpu", null);
+        setHand("player", null);
+        $("#c-select-main").text(player.kishiOn ? "起死回生、勝負！" : "勝負！");
         render();
-        $("#breakdown").text("");
-        $("#cpu-hand, #player-hand").text("？").removeClass("reveal");
-        $("#cpu-used").text("BP ? / DP ?");
-        $("#player-used").text("BP " + player.useBp + " / DP " + player.useDp);
+        startSpin();
 
+        // 「じゃん・けん・ぽん！」のカウント演出
         const words = ["じゃん", "けん", "ぽん！"];
+        $("#countdown").removeClass("hidden");
         words.forEach(function (w, i) {
             setTimeout(function () {
-                $("#message").text(w);
-                restartAnimation($("#message"), "pulse");
-            }, i * 380);
+                const $t = $("#countdown-text").text(w).toggleClass("go", i === words.length - 1);
+                restartAnimation($t, "cd-pop");
+                if (i === words.length - 1) flash("white");
+            }, i * 420);
         });
-        setTimeout(resolveTurn, words.length * 380);
+        setTimeout(function () {
+            $("#countdown").addClass("hidden");
+            resolveTurn();
+        }, words.length * 420 + 120);
     }
 
     function resolveTurn() {
         const player = state.player;
         const cpu = state.cpu;
+        stopSpin();
 
-        // 手と使ったポイントを公開
-        $("#player-hand").text(HAND_ICON[player.hand]);
-        $("#cpu-hand").text(HAND_ICON[cpu.hand]);
-        restartAnimation($("#player-hand, #cpu-hand"), "reveal");
-        $("#cpu-used").text("BP " + cpu.useBp + " / DP " + cpu.useDp);
-        restartAnimation($("#cpu-used"), "flash-text");
+        // 手を公開
+        setHand("player", player.hand);
+        setHand("cpu", cpu.hand);
+        restartAnimation($("#player-hand, #cpu-hand"), "glitch-in");
 
         const handResult = judgeHand(player.hand, cpu.hand);
         let winner = null;
         let loser = null;
         let winType = null; // "hand"：じゃんけんの勝ち / "sum"：あいこで合計値の勝ち
-        let message = "";
-        let breakdown = "";
         let damage = 0;
+        let pierce = 0;
         let kishiSuccess = false;
+        const res = { verdict: "", cls: "", formula: [], dmg: "", dmgCls: "", unit: "DMG", target: "" };
+        const sumP = player.useBp + player.useDp;
+        const sumC = cpu.useBp + cpu.useDp;
+        const sumLine = "<span><i>合計</i>YOU <b>" + sumP + "</b> (<b class='c-bp'>" + player.useBp + "</b>+<b class='c-dp'>" +
+            player.useDp + "</b>) vs CPU <b>" + sumC + "</b> (<b class='c-bp'>" + cpu.useBp + "</b>+<b class='c-dp'>" + cpu.useDp + "</b>)</span>";
 
         if (handResult === "win") {
             winner = player; loser = cpu; winType = "hand";
         } else if (handResult === "lose") {
             winner = cpu; loser = player; winType = "hand";
-        } else {
-            const sumP = player.useBp + player.useDp;
-            const sumC = cpu.useBp + cpu.useDp;
-            breakdown = "あいこ → 合計 YOU " + sumP + "（BP" + player.useBp + "+DP" + player.useDp + "） vs CPU " +
-                sumC + "（BP" + cpu.useBp + "+DP" + cpu.useDp + "）";
-            if (sumP > sumC) {
-                winner = player; loser = cpu; winType = "sum";
-            } else if (sumC > sumP) {
-                winner = cpu; loser = player; winType = "sum";
-            }
+        } else if (sumP > sumC) {
+            winner = player; loser = cpu; winType = "sum";
+        } else if (sumC > sumP) {
+            winner = cpu; loser = player; winType = "sum";
         }
 
         if (winner === null) {
-            message = "あいこ … 合計値も同じで引き分け！";
-            breakdown += " → 引き分け（ダメージなし）";
+            // あいこ＆合計も同じ → 引き分け
+            res.verdict = "DRAW"; res.cls = "draw";
+            res.formula = ["<span><i>あいこ</i>合計値も同じ</span>", sumLine];
+            res.dmg = "0"; res.dmgCls = "zero"; res.unit = "DRAW"; res.target = "ダメージなし";
         } else if (winType === "hand" && winner.kishiOn) {
             // 起死回生：ダメージはなく、LIFEを入れ替えるだけ
             kishiSuccess = true;
@@ -192,46 +221,59 @@ $(function () {
             const lBefore = loser.life;
             winner.life = lBefore;
             loser.life = wBefore;
-            message = winner.name + " の起死回生！！ LIFE が逆転した！";
-            breakdown = "起死回生成功：" + winner.name + " LIFE " + wBefore + " → " + winner.life +
-                "　/　" + loser.name + " LIFE " + lBefore + " → " + loser.life;
+            winner.gained = winner.life - wBefore;
+            loser.lost = lBefore - loser.life;
+            res.verdict = winner === player ? "起死回生!!" : "CPU 起死回生!!";
+            res.cls = "kishi";
+            res.formula = [
+                "<span><i>起死回生 成功</i>LIFE を入れ替え</span>",
+                "<span>YOU <b>" + (winner === player ? wBefore : lBefore) + "</b> → <b class='c-life'>" + player.life +
+                "</b>　CPU <b>" + (winner === cpu ? wBefore : lBefore) + "</b> → <b class='c-life'>" + cpu.life + "</b></span>"
+            ];
+            res.dmg = "⇄"; res.dmgCls = "swap"; res.unit = "SWAP"; res.target = "LIFE 逆転";
         } else {
             if (winType === "hand") {
-                const pierce = Math.max(0, winner.useBp - loser.useDp);
+                pierce = Math.max(0, winner.useBp - loser.useDp);
                 damage = 1 + pierce;
-                const pierceText = pierce > 0
-                    ? "貫通 " + pierce + "（BP" + winner.useBp + " − DP" + loser.useDp + "）"
-                    : "貫通 0（BP" + winner.useBp + " ≦ DP" + loser.useDp + " で防いだ）";
-                breakdown = "基本 1 ＋ " + pierceText + " ＝ " + loser.name + " に " + damage + " ダメージ";
-                message = (winner === player ? "勝ち！" : "負け…") + " " +
-                    HAND_ICON[player.hand] + " vs " + HAND_ICON[cpu.hand];
+                res.formula = [
+                    "<span><i>基本ダメージ</i><b>1</b></span>",
+                    "<span><i>貫通</i><b class='c-bp'>BP " + winner.useBp + "</b> − <b class='c-dp'>DP " + loser.useDp + "</b> ＝ <b>" +
+                    pierce + "</b>" + (winner.useBp <= loser.useDp ? "（防御成功）" : "") + "</span>"
+                ];
             } else {
                 damage = 1;
-                breakdown += " → " + winner.name + " の勝ち、" + loser.name + " に 1 ダメージ";
-                message = "あいこ … 合計値で " + (winner === player ? "勝ち！" : "負け…");
+                res.formula = ["<span><i>あいこ</i>合計値で勝負</span>", sumLine];
             }
+            res.verdict = winner === player ? "YOU WIN" : "YOU LOSE";
+            res.cls = winner === player ? "win" : "lose";
+            res.dmg = String(damage);
+            res.target = "→ " + loser.name;
+            const before = loser.life;
             loser.life = Math.max(0, loser.life - damage);
+            loser.lost = before - loser.life;
         }
 
-        // 起死回生が不発だった場合のメッセージ
+        // 起死回生が不発だった場合
         [player, cpu].forEach(function (f) {
             if (f.kishiOn && !kishiSuccess) {
-                breakdown += "　※" + f.name + " の起死回生は不発…";
+                res.formula.push("<span class='c-kishi'>※ " + f.name + " の起死回生は不発…</span>");
             }
         });
 
         if (winner !== null) winner.turnWins++;
+        res.hands = "YOU " + player.hand + "  vs  CPU " + cpu.hand;
 
         // ターンログ
-        const resultLabel = winner === null ? "引き分け" : (winner === player ? "YOU 勝ち" : "CPU 勝ち");
+        const logType = kishiSuccess ? "kishi" : (winner === null ? "draw" : (winner === player ? "win" : "lose"));
+        let logResult;
+        if (kishiSuccess) logResult = winner.name + " 起死回生 → LIFE 入れ替え";
+        else if (winner === null) logResult = "引き分け";
+        else logResult = loser.name + " に " + damage + " DMG";
         addLog(
-            "R" + state.round + "-T" + state.turn + "　YOU " + HAND_ICON[player.hand] +
-            "(BP" + player.useBp + "/DP" + player.useDp + (player.kishiOn ? "/起死回生" : "") + ")" +
-            " vs CPU " + HAND_ICON[cpu.hand] +
-            "(BP" + cpu.useBp + "/DP" + cpu.useDp + (cpu.kishiOn ? "/起死回生" : "") + ")" +
-            " → " + resultLabel +
-            (kishiSuccess ? "：LIFE入れ替え" : (damage > 0 ? "：" + loser.name + " に " + damage + " ダメージ" : "")),
-            winner === null ? "draw" : (winner === player ? "win" : "lose")
+            "R" + state.round + "-T" + state.turn,
+            "YOU " + player.hand + "(BP" + player.useBp + "/DP" + player.useDp + (player.kishiOn ? "/起死回生" : "") + ")" +
+            " vs CPU " + cpu.hand + "(BP" + cpu.useBp + "/DP" + cpu.useDp + (cpu.kishiOn ? "/起死回生" : "") + ") → " + logResult,
+            logType
         );
 
         // 使ったポイントの消費・起死回生の使用済み処理
@@ -244,31 +286,44 @@ $(function () {
             }
         });
 
-        $("#message").text(message);
-        $("#breakdown").text(breakdown);
+        // 中央パネルに結果を表示
+        showResult(res);
+        state.resolvedTurn = state.turn;
+        state.turn++;
+        state.sel.bp = Math.min(state.sel.bp, player.bp);
+        state.sel.dp = Math.min(state.sel.dp, player.dp);
+        render();
 
         // 演出
+        restartAnimation($("#clash-cpu-bp, #clash-cpu-dp"), "lock-in");
         if (kishiSuccess) {
-            restartAnimation($("body"), "kishi-flash");
-            restartAnimation($("#" + idOf(winner)), "glow");
+            flash("kishi");
+            restartAnimation($("#" + idOf(winner)), "glow-win");
+            restartAnimation($("#player-life, #cpu-life"), "swap-anim");
         } else if (damage > 0) {
-            const $target = $("#" + idOf(loser));
-            restartAnimation($target, "shake");
+            restartAnimation($("#" + idOf(loser)), "shake");
             $("#" + idOf(loser) + "-pop").text("-" + damage);
-            restartAnimation($("#" + idOf(loser) + "-pop"), "pop");
+            restartAnimation($("#" + idOf(loser) + "-pop"), "show");
+            restartAnimation($("#res-dmg"), "slam");
+            if (pierce >= 2) {
+                restartAnimation($("#battle-screen"), "screen-shake");
+                flash("white");
+            }
         }
-
-        state.turn++;
-        // 次のターンの選択値を残量に合わせて調整
-        setSelector("bp", Math.min(getSelector("bp"), player.bp));
-        setSelector("dp", Math.min(getSelector("dp"), player.dp));
-        render();
 
         setTimeout(function () {
             busy = false;
-            checkRoundEnd();
+            // ハートの砕ける演出は1回だけ
+            player.lost = cpu.lost = 0;
+            player.gained = cpu.gained = 0;
+            if (state.demo) {
+                // デモは1回勝負で終了（ラウンド判定はしない）
+                state.phase = "demoEnd";
+            } else {
+                checkRoundEnd();
+            }
             render();
-        }, 700);
+        }, 1000);
     }
 
     function checkRoundEnd() {
@@ -278,27 +333,30 @@ $(function () {
 
         const roundWinner = player.life > 0 ? player : cpu;
         roundWinner.roundWins++;
-        addLog("ROUND " + state.round + "：" + roundWinner.name + " の勝ち", "round");
+        addLog("ROUND " + state.round, roundWinner.name + " の勝ち", "round");
+        const win = roundWinner === player;
 
         if (roundWinner.roundWins >= ROUNDS_TO_WIN) {
             state.phase = "gameEnd";
-            const win = roundWinner === player;
-            showOverlay(
-                win ? "YOU WIN!!" : "YOU LOSE…",
-                "ラウンド " + player.roundWins + " - " + cpu.roundWins +
-                "　/　ターン勝利 " + player.turnWins + " - " + cpu.turnWins,
-                "もう一度遊ぶ",
-                win ? "win" : "lose"
-            );
+            showOverlay({
+                sub: "FINAL RESULT",
+                title: win ? "VICTORY" : "DEFEAT",
+                text: "ターン勝利数　YOU " + player.turnWins + " - " + cpu.turnWins + " CPU",
+                button: "PLAY AGAIN",
+                win: win,
+                newDot: roundWinner
+            });
         } else {
             state.phase = "roundEnd";
-            const win = roundWinner === player;
-            showOverlay(
-                "ROUND " + state.round + " " + (win ? "WIN!" : "LOSE…"),
-                "ラウンド勝利数　YOU " + player.roundWins + " - " + cpu.roundWins + " CPU",
-                "次のラウンドへ",
-                win ? "win" : "lose"
-            );
+            showOverlay({
+                sub: "ROUND " + state.round + " RESULT",
+                title: win ? "YOU WIN" : "YOU LOSE",
+                text: (player.roundWins === cpu.roundWins ? "決着は ROUND " + (state.round + 1) + " へ" :
+                    (win ? "あと1ラウンドで勝利！" : "次のラウンドを落とすと負け…")),
+                button: "NEXT ROUND",
+                win: win,
+                newDot: roundWinner
+            });
         }
     }
 
@@ -308,108 +366,259 @@ $(function () {
         return f === state.player ? "player" : "cpu";
     }
 
+    function setHand(id, hand) {
+        $("#" + id + "-hand").html(hand ? HAND_SVG[hand] : '<span class="q">?</span>');
+    }
+
+    function renderDots($el, wins, newIndex) {
+        let html = "";
+        for (let i = 0; i < ROUNDS_TO_WIN; i++) {
+            html += '<i class="' + (i < wins ? "on" : "") + (i === newIndex ? " new" : "") + '"></i>';
+        }
+        $el.html(html);
+    }
+
+    function renderHearts(f) {
+        let html = "";
+        for (let i = 0; i < MAX_LIFE; i++) {
+            let cls = "";
+            if (i < f.life) cls = (f.gained > 0 && i >= f.life - f.gained) ? "on gain" : "on";
+            else if (i < f.life + f.lost) cls = "breaking";
+            html += HEART_SVG.replace("%CLS%", cls);
+        }
+        $("#" + idOf(f) + "-hearts").html(html);
+    }
+
+    function renderCells($el, remaining, pending) {
+        let html = "";
+        for (let i = 0; i < MAX_POINT; i++) {
+            let cls = "";
+            if (i < remaining - pending) cls = "on";
+            else if (i < remaining) cls = "on pending";
+            html += '<i class="' + cls + '"></i>';
+        }
+        $el.html(html);
+    }
+
     function render() {
         if (state === null) return;
+        const player = state.player;
+        const cpu = state.cpu;
+        const selecting = !busy && state.phase === "select";
+
+        // スコアボード
         $("#round-no").text(state.round);
         $("#turn-no").text(state.turn);
-        $("#cpu-type-label").text(PERSONALITIES[state.personality].name);
+        renderDots($("#cpu-dots"), cpu.roundWins, -1);
+        renderDots($("#player-dots"), player.roundWins, -1);
 
-        [state.player, state.cpu].forEach(function (f) {
+        // 左右のカード
+        [player, cpu].forEach(function (f) {
             const id = idOf(f);
-            $("#" + id + "-life-hearts").html(
-                '<span class="on">' + "♥".repeat(f.life) + "</span>" +
-                '<span class="off">' + "♥".repeat(MAX_LIFE - f.life) + "</span>"
-            );
-            $("#" + id + "-life").text(f.life + "/" + MAX_LIFE);
-            $("#" + id + "-bp").text(f.bp + "/" + MAX_POINT);
-            $("#" + id + "-dp").text(f.dp + "/" + MAX_POINT);
-            $("#" + id + "-bp-bar").css("width", (f.bp / MAX_POINT * 100) + "%");
-            $("#" + id + "-dp-bar").css("width", (f.dp / MAX_POINT * 100) + "%");
-            $("#" + id + "-round-wins").text(
-                "★".repeat(f.roundWins) + "☆".repeat(Math.max(0, ROUNDS_TO_WIN - f.roundWins))
-            );
+            const isPlayer = f === player;
+            renderHearts(f);
+            $("#" + id + "-life").text(f.life);
+            $("#" + id + "-bp").text(f.bp);
+            $("#" + id + "-dp").text(f.dp);
+            renderCells($("#" + id + "-bp-cells"), f.bp, isPlayer && selecting ? state.sel.bp : 0);
+            renderCells($("#" + id + "-dp-cells"), f.dp, isPlayer && selecting ? state.sel.dp : 0);
             $("#" + id + "-turn-wins").text(f.turnWins);
             $("#" + id + "-kishi-badge").toggleClass("hidden", !f.kishiUsed);
             $("#" + id).toggleClass("pinch", f.life === 1);
         });
 
-        // ポイント選択欄（残量0なら0で固定）
-        const player = state.player;
-        updateSelectorRange("bp", player.bp);
-        updateSelectorRange("dp", player.dp);
+        // 中央パネル
+        const kishiOk = canUseKishi(player, cpu);
+        if (!kishiOk) player.kishiOn = false;
+
+        if (centerMode === "result") {
+            $("#phase-label").text("TURN " + state.resolvedTurn + " · RESULT");
+            $("#clash-you-bp").text(player.useBp);
+            $("#clash-you-dp").text(player.useDp);
+            $("#clash-cpu-bp").text(cpu.useBp).attr("class", "num cnum c-bp glow-bp");
+            $("#clash-cpu-dp").text(cpu.useDp).attr("class", "num cnum c-dp glow-dp");
+        } else {
+            $("#phase-label").text("TURN " + state.turn + " · STANDBY");
+            $("#clash-you-bp").text(state.sel.bp);
+            $("#clash-you-dp").text(state.sel.dp);
+            if (spinTimer === null) {
+                $("#clash-cpu-bp, #clash-cpu-dp").text("??").attr("class", "num cnum hidden-val");
+            }
+            const armed = player.kishiOn;
+            $("#phase-tag").text(armed ? "KISHI KAISEI" : "SELECT").attr("class", "lbl " + (armed ? "c-kishi" : ""));
+        }
+        $("#c-result").toggleClass("hidden", centerMode !== "result");
+        $("#c-kishi").toggleClass("hidden", centerMode === "result" || !player.kishiOn);
+        $("#c-select").toggleClass("hidden", centerMode === "result" || player.kishiOn);
+        $("#kishi-you-life").text(player.life);
+        $("#kishi-cpu-life").text(cpu.life);
+
+        // ポイント選択（残量0なら0で固定）
+        ["bp", "dp"].forEach(function (key) {
+            const max = player[key];
+            if (state.sel[key] > max) state.sel[key] = max;
+            $("#sel-" + key).text(state.sel[key]);
+            $("#sel-" + key + "-max").text(max);
+            const $st = $('.stepper[data-target="' + key + '"]');
+            $st.toggleClass("fixed", max === 0);
+            $st.find('.stp[data-delta="-1"]').prop("disabled", !selecting || state.sel[key] <= 0);
+            $st.find('.stp[data-delta="1"]').prop("disabled", !selecting || state.sel[key] >= max);
+        });
+
+        // デモ終了後は、手のボタンの代わりに「スタート画面に戻る」を表示
+        const demoEnd = state.phase === "demoEnd";
+        $("#hands").toggleClass("hidden", demoEnd);
+        $("#demo-exit").toggleClass("hidden", !demoEnd);
+
+        // 手のボタン
+        $(".hand-btn").prop("disabled", !selecting);
+        if (selecting) $(".hand-btn").removeClass("picked");
 
         // 起死回生ボタン
-        const kishiOk = canUseKishi(player, state.cpu);
-        if (!kishiOk) player.kishiOn = false;
-        $("#kishi-btn")
-            .prop("disabled", !kishiOk || busy || state.phase !== "select")
-            .toggleClass("active", player.kishiOn)
-            .toggleClass("ready", kishiOk && !player.kishiOn);
-        $("#kishi-hint").text(
-            player.kishiUsed ? "このラウンドは使用済み"
-                : player.kishiOn ? "発動中！じゃんけんに勝てば LIFE 逆転"
-                    : kishiOk ? "使える！押して発動"
-                        : "LIFE 1・BP 0・DP 0・相手 LIFE 2以上で使える"
-        );
-
-        $("#hands").toggleClass("disabled", busy || state.phase !== "select");
+        const $k = $("#kishi-btn").removeClass("ready armed");
+        $k.prop("disabled", !kishiOk || !selecting);
+        if (player.kishiUsed) {
+            $("#kishi-sub").html("このラウンドは<br>使用済み");
+        } else if (player.kishiOn) {
+            $k.addClass("armed");
+            $("#kishi-sub").html("ARMED<br>勝てば LIFE 逆転");
+        } else if (kishiOk) {
+            $k.addClass("ready");
+            $("#kishi-sub").html("使用可能！<br>押して発動");
+        } else {
+            $("#kishi-sub").html("LIFE 1・BP 0・DP 0<br>相手 LIFE 2以上で解放");
+        }
     }
 
-    function updateSelectorRange(key, max) {
-        const $input = $("#sel-" + key);
-        $input.attr("max", max);
-        $("#sel-" + key + "-max").text(max);
-        const fixed = max === 0;
-        $input.prop("disabled", fixed);
-        $(".selector[data-target=" + key + "]").toggleClass("fixed", fixed);
-        if (getSelector(key) > max) setSelector(key, max);
+    function showResult(res) {
+        centerMode = "result";
+        $("#res-verdict").text(res.verdict).attr("class", "num " + res.cls);
+        $("#res-hands").text(res.hands);
+        $("#res-formula").html(res.formula.join(""));
+        $("#res-dmg").text(res.dmg).attr("class", "num dmg-num " + res.dmgCls);
+        $("#res-unit").text(res.unit);
+        $("#res-target").text(res.target);
+        $("#phase-tag").text(res.verdict).attr("class", "lbl " +
+            ({ win: "c-you", lose: "c-life", kishi: "c-kishi", draw: "" })[res.cls]);
     }
 
-    function getSelector(key) {
-        return parseInt($("#sel-" + key).val(), 10) || 0;
+    // CPUの BP/DP をスロットのように回す
+    function startSpin() {
+        stopSpin();
+        $("#clash-cpu-bp, #clash-cpu-dp").attr("class", "num cnum spinning");
+        spinTimer = setInterval(function () {
+            $("#clash-cpu-bp").text(randInt(0, 9));
+            $("#clash-cpu-dp").text(randInt(0, 9));
+        }, 60);
     }
 
-    function setSelector(key, value) {
-        const max = state ? state.player[key] : MAX_POINT;
-        const v = Math.max(0, Math.min(max, value));
-        $("#sel-" + key).val(v);
-        $("#sel-" + key + "-val").text(v);
+    function stopSpin() {
+        if (spinTimer !== null) {
+            clearInterval(spinTimer);
+            spinTimer = null;
+        }
     }
 
-    function stepSelector(key, delta) {
-        if (busy || state === null || state.phase !== "select") return;
-        setSelector(key, getSelector(key) + delta);
+    function addLog(tag, text, type) {
+        const $li = $("<li>").addClass(type);
+        $("<span>").addClass("tag").text(tag).appendTo($li);
+        $("<span>").text(text).appendTo($li);
+        $li.prependTo("#log-list");
     }
 
-    function addLog(text, type) {
-        $("<li>").addClass(type).text(text).prependTo("#log-list");
+    function showOverlay(o) {
+        $("#ov-sub").text(o.sub);
+        $("#ov-title").text(o.title);
+        $("#ov-text").text(o.text);
+        $("#ov-btn-label").text(o.button);
+        $("#ov-count").text(state.cpu.roundWins + " - " + state.player.roundWins);
+        renderDots($("#ov-cpu-dots"), state.cpu.roundWins, o.newDot === state.cpu ? state.cpu.roundWins - 1 : -1);
+        renderDots($("#ov-player-dots"), state.player.roundWins, o.newDot === state.player ? state.player.roundWins - 1 : -1);
+        $("#overlay").removeClass("hidden win lose").addClass(o.win ? "win" : "lose");
+        if (o.win) flash("white");
     }
 
-    function showOverlay(title, text, buttonLabel, type) {
-        $("#overlay-title").text(title);
-        $("#overlay-text").text(text);
-        $("#overlay-btn").text(buttonLabel);
-        $("#overlay").removeClass("hidden win lose").addClass(type);
+    // 前のターン・前のゲームの演出クラスを外す
+    // （非表示→再表示のときにアニメーションが再生されてしまうのを防ぐ）
+    function clearEffects() {
+        $(".pop").removeClass("show").text("");
+        $(".fighter").removeClass("shake glow-win");
+        $("#battle-screen").removeClass("screen-shake");
+        $("#res-dmg").removeClass("slam");
+        $("#player-life, #cpu-life").removeClass("swap-anim");
+        $("#player-hand, #cpu-hand").removeClass("glitch-in");
+        $("#clash-cpu-bp, #clash-cpu-dp").removeClass("lock-in");
+        $(".hand-btn").removeClass("picked");
+        $("#flash").removeClass("white kishi");
+    }
+
+    function flash(type) {
+        restartAnimation($("#flash").removeClass("white kishi"), type);
     }
 
     // CSSアニメーションを最初から再生し直す
     function restartAnimation($el, className) {
         $el.removeClass(className);
-        $el.each(function () { void this.offsetWidth; });
+        $el.each(function () { void this.getBoundingClientRect(); });
         $el.addClass(className);
+    }
+
+    // ---------- 操作 ----------
+
+    function stepSelector(key, delta) {
+        if (busy || state === null || state.phase !== "select") return;
+        const max = state.player[key];
+        const next = Math.max(0, Math.min(max, state.sel[key] + delta));
+        if (next === state.sel[key]) return;
+        state.sel[key] = next;
+        render();
+        restartAnimation($("#sel-" + key), "bump");
     }
 
     function toggleKishi() {
         if (busy || state === null || state.phase !== "select") return;
         if (!canUseKishi(state.player, state.cpu)) return;
         state.player.kishiOn = !state.player.kishiOn;
+        centerMode = "select";
+        if (state.player.kishiOn) flash("kishi");
         render();
     }
 
     function startGame(type) {
         initGame(type);
+        $("#cpu-type-label").text(PERSONALITIES[type].name);
+        $("#demo-badge").addClass("hidden");
+        $("#header-info").removeClass("hidden");
         $("#start-screen").addClass("hidden");
         $("#battle-screen").removeClass("hidden");
+    }
+
+    // 起死回生デモ：起死回生ボタンが押せる状態から1回だけ勝負する
+    function startDemo() {
+        startGame("balanced");
+        const player = state.player;
+        const cpu = state.cpu;
+        state.demo = true;
+        state.turn = 7;
+        player.life = 1;   // LIFE 1
+        player.bp = 0;     // BP 0
+        player.dp = 0;     // DP 0
+        cpu.life = 4;      // 相手 LIFE 2以上
+        cpu.bp = 3;
+        cpu.dp = 2;
+        state.sel = { bp: 0, dp: 0 };
+        $("#demo-badge").removeClass("hidden");
+        $("#c-select-main").text("DEMO — 起死回生ボタンを押して勝負！");
+        addLog("DEMO", "起死回生が使える状態からスタート", "kishi");
+        render();
+    }
+
+    function backToStart() {
+        state = null;
+        $("#overlay").addClass("hidden");
+        $("#header-info").addClass("hidden");
+        $("#battle-screen").addClass("hidden");
+        $("#start-screen").removeClass("hidden");
     }
 
     function onOverlayButton() {
@@ -418,38 +627,41 @@ $(function () {
             state.round++;
             initRound();
         } else if (state.phase === "gameEnd") {
-            state = null;
-            $("#battle-screen").addClass("hidden");
-            $("#start-screen").removeClass("hidden");
+            backToStart();
         }
     }
 
+    // スタート画面の傾向ゲージを作る
+    $(".mini-cells").each(function () {
+        const n = parseInt($(this).data("n"), 10);
+        let html = "";
+        for (let i = 0; i < 10; i++) html += '<i class="' + (i < n ? "on" : "") + '"></i>';
+        $(this).addClass($(this).data("kind")).html(html);
+    });
+
     // ---------- イベント ----------
 
-    $(".personality").on("click", function () {
+    $(".ptype").on("click", function () {
         startGame($(this).data("type"));
     });
 
-    $("#hands li").on("click", function () {
+    $(".hand-btn").on("click", function () {
         play($(this).data("hand"));
     });
 
-    $(".selector .step").on("click", function () {
-        const key = $(this).closest(".selector").data("target");
+    $(".stp").on("click", function () {
+        const key = $(this).closest(".stepper").data("target");
         stepSelector(key, parseInt($(this).data("delta"), 10));
     });
 
-    $("#sel-bp, #sel-dp").on("input change", function () {
-        const key = this.id.replace("sel-", "");
-        setSelector(key, getSelector(key));
-    });
-
     $("#kishi-btn").on("click", toggleKishi);
-    $("#overlay-btn").on("click", onOverlayButton);
+    $("#demo-btn").on("click", startDemo);
+    $("#demo-exit").on("click", backToStart);
+    $("#ov-btn").on("click", onOverlayButton);
 
     // キーボード操作
     $(document).on("keydown", function (e) {
-        const key = e.key.toLowerCase();
+        const key = (e.key || "").toLowerCase();
 
         // オーバーレイ表示中は Enter / Space のみ
         if (!$("#overlay").hasClass("hidden")) {
@@ -460,11 +672,21 @@ $(function () {
             return;
         }
 
-        // スタート画面：1〜4 で性格を選ぶ
+        // スタート画面：1〜4 で性格を選ぶ、D で起死回生デモ
         if (state === null) {
             const types = ["aggressive", "defensive", "balanced", "random"];
             const idx = ["1", "2", "3", "4"].indexOf(key);
             if (idx >= 0) startGame(types[idx]);
+            if (key === "d") startDemo();
+            return;
+        }
+
+        // デモ終了後：Enter でスタート画面に戻る
+        if (state.phase === "demoEnd") {
+            if (key === "enter" || key === " ") {
+                e.preventDefault();
+                backToStart();
+            }
             return;
         }
 

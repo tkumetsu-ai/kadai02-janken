@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap">
     <script src="js/jquery-2.1.3.min.js"></script>
     <link rel="stylesheet" href="css/reset.css">
     <link rel="stylesheet" href="css/style.css">
@@ -11,161 +14,309 @@
 
 <body>
 
-    <header>
-        <h1>JANKEN BATTLE</h1>
+    <header class="site-header">
+        <div class="logo">
+            <span class="logo-mark"></span>
+            <h1>JANKEN BATTLE</h1>
+        </div>
+        <div class="header-info hidden" id="header-info">
+            <span class="demo-badge hidden" id="demo-badge">DEMO</span>
+            <span class="lbl">CPU TYPE</span>
+            <span class="header-cpu-type" id="cpu-type-label"></span>
+        </div>
     </header>
 
     <main>
-        <!-- ===== スタート画面：CPUの性格を選ぶ ===== -->
+        <!-- ===== スタート画面 ===== -->
         <section id="start-screen" class="screen">
-            <h2 class="start-title">対戦するCPUの性格を選んでください</h2>
-            <div class="personality-list">
-                <button class="personality" data-type="aggressive">
-                    <span class="key">1</span><strong>攻撃型</strong><small>BPを多めに使う</small>
-                </button>
-                <button class="personality" data-type="defensive">
-                    <span class="key">2</span><strong>防御型</strong><small>DPを多めに使う</small>
-                </button>
-                <button class="personality" data-type="balanced">
-                    <span class="key">3</span><strong>バランス型</strong><small>BPとDPを均等に使う</small>
-                </button>
-                <button class="personality" data-type="random">
-                    <span class="key">4</span><strong>気まぐれ型</strong><small>完全にランダム</small>
-                </button>
+            <div class="hero">
+                <p class="hero-title glitch">JANKEN BATTLE</p>
+                <p class="lbl hero-sub">3 ROUNDS · FIRST TO 2 WINS</p>
             </div>
 
-            <div class="rules">
-                <h3>ルール</h3>
-                <ul>
-                    <li>LIFE 5・BP 10・DP 10 でスタート（ラウンドごとにリセット）</li>
-                    <li>勝負の前に、使う BP / DP を 0〜残量 の範囲で決める（使った分は消費）</li>
-                    <li>じゃんけんに勝つと相手に <b>1 + (自分のBP − 相手のDP)</b> ダメージ（引き算の結果がマイナスなら0として計算）</li>
-                    <li>あいこのときは BP+DP の合計が大きい方が勝ち、相手に 1 ダメージ（合計が同じなら引き分け）</li>
-                    <li>CPU が使う BP / DP は勝負の瞬間まで見えない</li>
-                    <li><b>起死回生</b>：自分の LIFE が 1・BP と DP が 0・相手の LIFE が 2 以上のとき使える。発動中にじゃんけんで勝つと LIFE を入れ替える（1ラウンドに1回）</li>
-                    <li>3ラウンド制、先に2ラウンド取った方の勝ち</li>
-                </ul>
+            <div class="type-select">
+                <div class="type-head">
+                    <span class="lbl c-you">SELECT CPU TYPE</span>
+                    <span class="lbl">PRESS <kbd>1</kbd> – <kbd>4</kbd></span>
+                </div>
+                <div class="type-list">
+                    <button class="ptype" data-type="aggressive">
+                        <span class="ptype-head"><kbd>1</kbd><span class="lbl">AGGRESSIVE</span></span>
+                        <strong>攻撃型</strong>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="8" data-kind="bp"></span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="2" data-kind="dp"></span></span>
+                        <small>BP を多めに使い、貫通ダメージを狙ってくる</small>
+                    </button>
+                    <button class="ptype" data-type="defensive">
+                        <span class="ptype-head"><kbd>2</kbd><span class="lbl">DEFENSIVE</span></span>
+                        <strong>防御型</strong>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="2" data-kind="bp"></span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="8" data-kind="dp"></span></span>
+                        <small>DP を厚く積み、ダメージを最小限に抑える</small>
+                    </button>
+                    <button class="ptype" data-type="balanced">
+                        <span class="ptype-head"><kbd>3</kbd><span class="lbl">BALANCED</span></span>
+                        <strong>バランス型</strong>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="4" data-kind="bp"></span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="4" data-kind="dp"></span></span>
+                        <small>BP と DP を均等に使う、読みにくい相手</small>
+                    </button>
+                    <button class="ptype" data-type="random">
+                        <span class="ptype-head"><kbd>4</kbd><span class="lbl">CHAOS</span></span>
+                        <strong>気まぐれ型</strong>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="6" data-kind="bp"></span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="6" data-kind="dp"></span></span>
+                        <small>配分は完全にランダム。何が来るか分からない</small>
+                    </button>
+                </div>
             </div>
+
+            <div class="rule-list">
+                <div class="rule panel">
+                    <span class="lbl">DAMAGE</span>
+                    <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
+                    <span class="rule-sub">引き算がマイナスなら 0。使った BP / DP は消費される（0〜残量で選択）</span>
+                </div>
+                <div class="rule panel">
+                    <span class="lbl">DRAW</span>
+                    <span class="rule-main mono"><b class="c-bp">BP</b> ＋ <b class="c-dp">DP</b> の合計が大きい方が勝ち</span>
+                    <span class="rule-sub">負けた方に 1 ダメージ。合計も同じなら引き分け</span>
+                </div>
+                <div class="rule panel">
+                    <span class="lbl c-kishi">KISHI KAISEI</span>
+                    <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> を入れ替え</span>
+                    <span class="rule-sub">LIFE 1・BP 0・DP 0・相手 LIFE 2以上で解放（1ラウンド1回）</span>
+                    <button class="demo-btn" id="demo-btn">
+                        <span>起死回生 DEMO を体験</span><kbd>D</kbd>
+                    </button>
+                </div>
+            </div>
+
+            <p class="lbl start-blink c-you">SELECT A CPU TO START</p>
         </section>
 
         <!-- ===== バトル画面 ===== -->
         <section id="battle-screen" class="screen hidden">
-            <div id="status-bar">
-                <span class="round">ROUND <b id="round-no">1</b> / 3</span>
-                <span class="turn">TURN <b id="turn-no">1</b></span>
-                <span class="cpu-type">CPU：<b id="cpu-type-label"></b></span>
+
+            <!-- スコアボード -->
+            <div id="scoreboard">
+                <div class="sb-side">
+                    <span class="sb-name c-cpu">CPU</span>
+                    <span class="dots cpu" id="cpu-dots"></span>
+                </div>
+                <div class="sb-center">
+                    <span class="lbl">ROUND</span>
+                    <span class="num sb-round" id="round-no">1</span>
+                    <span class="num sb-of">/3</span>
+                    <span class="lbl sb-turn-lbl">TURN</span>
+                    <span class="num sb-turn" id="turn-no">1</span>
+                </div>
+                <div class="sb-side">
+                    <span class="dots you" id="player-dots"></span>
+                    <span class="sb-name c-you">YOU</span>
+                </div>
             </div>
 
             <div id="arena">
-                <!-- 左：コンピューター -->
-                <div class="fighter cpu-side" id="cpu">
-                    <h2 class="fighter-name">COMPUTER</h2>
-                    <div class="hand-display" id="cpu-hand">？</div>
-                    <div class="used" id="cpu-used">BP ? / DP ?</div>
-                    <div class="stat">
-                        <span class="label">LIFE</span>
-                        <span class="hearts" id="cpu-life-hearts"></span>
-                        <span class="num" id="cpu-life"></span>
+                <!-- 左：CPU -->
+                <section class="fighter panel" id="cpu">
+                    <div class="f-head">
+                        <span class="f-name">CPU</span>
+                        <span class="lbl">TURN WIN <span class="num f-tw" id="cpu-turn-wins">0</span></span>
                     </div>
-                    <div class="stat">
-                        <span class="label">BP</span>
-                        <div class="bar bp"><div class="fill" id="cpu-bp-bar"></div></div>
-                        <span class="num" id="cpu-bp"></span>
+                    <div class="hand-box" id="cpu-hand"><span class="q">?</span></div>
+                    <div class="life-row">
+                        <span class="lbl">LIFE</span>
+                        <span class="hearts" id="cpu-hearts"></span>
+                        <span class="life-num"><span class="num big-life" id="cpu-life">5</span><span class="num of">/5</span></span>
                     </div>
-                    <div class="stat">
-                        <span class="label">DP</span>
-                        <div class="bar dp"><div class="fill" id="cpu-dp-bar"></div></div>
-                        <span class="num" id="cpu-dp"></span>
+                    <div class="pt-block">
+                        <div class="pt-head">
+                            <span class="lbl c-bp">BP<small>バトル残量</small></span>
+                            <span><span class="num pt-num c-bp glow-bp" id="cpu-bp">10</span><span class="num of">/10</span></span>
+                        </div>
+                        <div class="cells bp" id="cpu-bp-cells"></div>
                     </div>
-                    <div class="wins">ラウンド勝利 <span class="stars" id="cpu-round-wins"></span></div>
-                    <div class="wins">ターン勝利 <span id="cpu-turn-wins">0</span> 回</div>
-                    <div class="kishi-badge hidden" id="cpu-kishi-badge">起死回生 使用済</div>
-                    <div class="damage-pop" id="cpu-pop"></div>
-                </div>
+                    <div class="pt-block">
+                        <div class="pt-head">
+                            <span class="lbl c-dp">DP<small>ディフェンス残量</small></span>
+                            <span><span class="num pt-num c-dp glow-dp" id="cpu-dp">10</span><span class="num of">/10</span></span>
+                        </div>
+                        <div class="cells dp" id="cpu-dp-cells"></div>
+                    </div>
+                    <span class="kishi-badge hidden" id="cpu-kishi-badge">起死回生 使用済</span>
+                    <span class="pop num" id="cpu-pop"></span>
+                </section>
 
-                <div id="vs">VS</div>
+                <!-- 中央：勝負パネル -->
+                <section id="center" class="panel">
+                    <div class="c-head">
+                        <span class="lbl" id="phase-label">TURN 1 · STANDBY</span>
+                        <span class="lbl" id="phase-tag">SELECT</span>
+                    </div>
 
-                <!-- 右：ユーザー -->
-                <div class="fighter player-side" id="player">
-                    <h2 class="fighter-name">YOU</h2>
-                    <div class="hand-display" id="player-hand">？</div>
-                    <div class="used" id="player-used">BP - / DP -</div>
-                    <div class="stat">
-                        <span class="label">LIFE</span>
-                        <span class="hearts" id="player-life-hearts"></span>
-                        <span class="num" id="player-life"></span>
+                    <div class="clash">
+                        <div class="clash-side">
+                            <span class="lbl c-cpu">CPU</span>
+                            <div class="clash-boxes">
+                                <div class="cbox"><span class="lbl c-bp">BP</span><span class="num cnum" id="clash-cpu-bp">??</span></div>
+                                <div class="cbox"><span class="lbl c-dp">DP</span><span class="num cnum" id="clash-cpu-dp">??</span></div>
+                            </div>
+                        </div>
+                        <span class="num vs">VS</span>
+                        <div class="clash-side you">
+                            <span class="lbl c-you">YOU</span>
+                            <div class="clash-boxes">
+                                <div class="cbox"><span class="lbl c-bp">BP</span><span class="num cnum c-bp glow-bp" id="clash-you-bp">1</span></div>
+                                <div class="cbox"><span class="lbl c-dp">DP</span><span class="num cnum c-dp glow-dp" id="clash-you-dp">1</span></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="stat">
-                        <span class="label">BP</span>
-                        <div class="bar bp"><div class="fill" id="player-bp-bar"></div></div>
-                        <span class="num" id="player-bp"></span>
+
+                    <div class="c-body">
+                        <div id="c-select" class="c-mode">
+                            <span class="lbl c-you">STEP 1 ポイント配分 → STEP 2 手を選ぶ</span>
+                            <span class="c-select-main" id="c-select-main">BP / DP を決めて、手を選んで勝負</span>
+                            <span class="c-select-sub">CPU の BP / DP は勝負の瞬間まで非公開</span>
+                        </div>
+                        <div id="c-result" class="c-mode hidden">
+                            <div class="verdict">
+                                <span class="num" id="res-verdict"></span>
+                                <span id="res-hands"></span>
+                            </div>
+                            <div class="formula">
+                                <div class="mono formula-lines" id="res-formula"></div>
+                                <div class="dmg">
+                                    <span class="num dmg-num" id="res-dmg"></span>
+                                    <span class="dmg-side">
+                                        <span class="num dmg-unit" id="res-unit">DMG</span>
+                                        <span class="lbl" id="res-target"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="c-kishi" class="c-mode hidden">
+                            <span class="kishi-title glitch">起死回生</span>
+                            <span class="lbl c-kishi">ARMED — じゃんけんに勝てば LIFE が入れ替わる</span>
+                            <span class="kishi-swap">
+                                <span class="num c-you">YOU</span>
+                                <span class="num c-life" id="kishi-you-life">1</span>
+                                <span class="num c-kishi">⇄</span>
+                                <span class="num c-life" id="kishi-cpu-life">4</span>
+                                <span class="num c-cpu">CPU</span>
+                            </span>
+                        </div>
                     </div>
-                    <div class="stat">
-                        <span class="label">DP</span>
-                        <div class="bar dp"><div class="fill" id="player-dp-bar"></div></div>
-                        <span class="num" id="player-dp"></span>
+
+                    <div class="log">
+                        <span class="lbl">LOG</span>
+                        <ol id="log-list"></ol>
                     </div>
-                    <div class="wins">ラウンド勝利 <span class="stars" id="player-round-wins"></span></div>
-                    <div class="wins">ターン勝利 <span id="player-turn-wins">0</span> 回</div>
-                    <div class="kishi-badge hidden" id="player-kishi-badge">起死回生 使用済</div>
-                    <div class="damage-pop" id="player-pop"></div>
-                </div>
+                </section>
+
+                <!-- 右：YOU -->
+                <section class="fighter panel" id="player">
+                    <div class="f-head">
+                        <span class="f-name">YOU</span>
+                        <span class="lbl">TURN WIN <span class="num f-tw" id="player-turn-wins">0</span></span>
+                    </div>
+                    <div class="hand-box" id="player-hand"><span class="q">?</span></div>
+                    <div class="life-row">
+                        <span class="lbl">LIFE</span>
+                        <span class="hearts" id="player-hearts"></span>
+                        <span class="life-num"><span class="num big-life" id="player-life">5</span><span class="num of">/5</span></span>
+                    </div>
+                    <div class="pt-block">
+                        <div class="pt-head">
+                            <span class="lbl c-bp">BP<small>バトル残量</small></span>
+                            <span><span class="num pt-num c-bp glow-bp" id="player-bp">10</span><span class="num of">/10</span></span>
+                        </div>
+                        <div class="cells bp" id="player-bp-cells"></div>
+                    </div>
+                    <div class="pt-block">
+                        <div class="pt-head">
+                            <span class="lbl c-dp">DP<small>ディフェンス残量</small></span>
+                            <span><span class="num pt-num c-dp glow-dp" id="player-dp">10</span><span class="num of">/10</span></span>
+                        </div>
+                        <div class="cells dp" id="player-dp-cells"></div>
+                    </div>
+                    <span class="kishi-badge hidden" id="player-kishi-badge">起死回生 使用済</span>
+                    <span class="pop num" id="player-pop"></span>
+                </section>
             </div>
-
-            <div id="message">BP / DP を決めて、手を選んでください</div>
-            <div id="breakdown"></div>
 
             <!-- 操作エリア -->
-            <div id="controls">
-                <div class="selectors">
-                    <div class="selector" data-target="bp">
-                        <span class="label">BP</span>
-                        <button class="step minus" data-delta="-1" title="Q">−</button>
-                        <input type="range" id="sel-bp" min="0" max="10" value="1">
-                        <button class="step plus" data-delta="1" title="W">＋</button>
-                        <span class="value"><b id="sel-bp-val">1</b> / <span id="sel-bp-max">10</span></span>
-                        <span class="keyhint">Q / W</span>
+            <div id="controls" class="panel">
+                <span class="lbl step-label">STEP 1 · ポイント配分</span>
+                <div class="stepper" data-target="bp">
+                    <div class="st-head"><span class="lbl c-bp">BP　このターン</span><span class="keys"><kbd>Q</kbd><kbd>W</kbd></span></div>
+                    <div class="st-body">
+                        <button class="stp" data-delta="-1" aria-label="BPを1減らす">−</button>
+                        <span class="num st-num c-bp glow-bp" id="sel-bp">1</span>
+                        <button class="stp" data-delta="1" aria-label="BPを1増やす">+</button>
                     </div>
-                    <div class="selector" data-target="dp">
-                        <span class="label">DP</span>
-                        <button class="step minus" data-delta="-1" title="A">−</button>
-                        <input type="range" id="sel-dp" min="0" max="10" value="1">
-                        <button class="step plus" data-delta="1" title="S">＋</button>
-                        <span class="value"><b id="sel-dp-val">1</b> / <span id="sel-dp-max">10</span></span>
-                        <span class="keyhint">A / S</span>
-                    </div>
+                    <span class="lbl st-max">MAX <span id="sel-bp-max">10</span></span>
                 </div>
-
-                <button id="kishi-btn" disabled>
-                    起死回生 <span class="keyhint">K</span>
-                    <small id="kishi-hint">LIFE 1・BP 0・DP 0・相手 LIFE 2以上で使える</small>
+                <span class="divider"></span>
+                <div class="stepper" data-target="dp">
+                    <div class="st-head"><span class="lbl c-dp">DP　このターン</span><span class="keys"><kbd>A</kbd><kbd>S</kbd></span></div>
+                    <div class="st-body">
+                        <button class="stp" data-delta="-1" aria-label="DPを1減らす">−</button>
+                        <span class="num st-num c-dp glow-dp" id="sel-dp">1</span>
+                        <button class="stp" data-delta="1" aria-label="DPを1増やす">+</button>
+                    </div>
+                    <span class="lbl st-max">MAX <span id="sel-dp-max">10</span></span>
+                </div>
+                <span class="divider"></span>
+                <span class="lbl step-label">STEP 2 · 手を選ぶ</span>
+                <div id="hands">
+                    <button class="hand-btn" data-hand="グー">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>
+                        <span>グー <kbd>1</kbd></span>
+                    </button>
+                    <button class="hand-btn" data-hand="チョキ">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>
+                        <span>チョキ <kbd>2</kbd></span>
+                    </button>
+                    <button class="hand-btn" data-hand="パー">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                        <span>パー <kbd>3</kbd></span>
+                    </button>
+                </div>
+                <button id="demo-exit" class="hidden">
+                    <span class="num">BACK TO START</span>
+                    <span class="demo-exit-sub">デモ終了 — スタート画面に戻る <kbd>Enter</kbd></span>
                 </button>
-
-                <ul id="hands">
-                    <li data-hand="グー"><span class="icon">✊</span>グー<span class="keyhint">1</span></li>
-                    <li data-hand="チョキ"><span class="icon">✌️</span>チョキ<span class="keyhint">2</span></li>
-                    <li data-hand="パー"><span class="icon">✋</span>パー<span class="keyhint">3</span></li>
-                </ul>
-            </div>
-
-            <div id="log">
-                <h3>ターンログ</h3>
-                <ol id="log-list"></ol>
+                <button id="kishi-btn" disabled>
+                    <span class="k-title">起死回生</span>
+                    <span class="k-sub" id="kishi-sub">LIFE 1・BP 0・DP 0<br>相手 LIFE 2以上で解放</span>
+                    <kbd>K</kbd>
+                </button>
             </div>
         </section>
-
-        <!-- ラウンド終了・ゲーム終了時に重ねて表示する画面 -->
-        <div id="overlay" class="hidden">
-            <div class="overlay-box">
-                <h2 id="overlay-title"></h2>
-                <p id="overlay-text"></p>
-                <button id="overlay-btn"></button>
-                <small class="keyhint">Enter</small>
-            </div>
-        </div>
     </main>
 
-    <footer>キー操作：1/2/3 = グー/チョキ/パー　Q/W = BP −/＋　A/S = DP −/＋　K = 起死回生</footer>
+    <!-- じゃん・けん・ぽん のカウント表示 -->
+    <div id="countdown" class="hidden"><span id="countdown-text"></span></div>
+    <!-- 画面フラッシュ -->
+    <div id="flash"></div>
+
+    <!-- ラウンド終了・ゲーム終了 -->
+    <div id="overlay" class="hidden">
+        <div class="ov-box">
+            <span class="lbl" id="ov-sub"></span>
+            <p class="num glitch" id="ov-title"></p>
+            <div class="ov-score">
+                <span class="sb-name c-cpu">CPU</span>
+                <span class="dots cpu big" id="ov-cpu-dots"></span>
+                <span class="num ov-count" id="ov-count"></span>
+                <span class="dots you big" id="ov-player-dots"></span>
+                <span class="sb-name c-you">YOU</span>
+            </div>
+            <p class="ov-text" id="ov-text"></p>
+            <button id="ov-btn" class="num"><span id="ov-btn-label"></span><kbd>Enter</kbd></button>
+        </div>
+    </div>
 
     <script src="js/game.js"></script>
 </body>
