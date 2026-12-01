@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <script src="js/jquery-2.1.3.min.js"></script>
+    <link rel="stylesheet" href="css/sample.css">
+    <title>じゃんけん</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>じゃんけん</h1>
+    </header>
+
+    <main>
+        <ul id="hands">
+            <li data-hand="グー">グー</li>
+            <li data-hand="チョキ">チョキ</li>
+            <li data-hand="パー">パー</li>
+        </ul>
+        <div>コンピュータの出した手は？「<span id="pc_hands">なに？</span>」</div>
+        <div id="judgment">判定は？</div>
+    </main>
+
+    <footer></footer>
+    <script>
+        // 出せる手の一覧
+        const HANDS = ["グー", "チョキ", "パー"];
+        // キーの手が、値の手に勝つ
+        const WINS_AGAINST = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };
+
+        $("#hands li").on("click", function () {
+            // ユーザーの手（クリックした li の data-hand）
+            const playerHand = $(this).data("hand");
+            // コンピューターの手（HANDS からランダムに1つ）
+            const pcHand = HANDS[Math.floor(Math.random() * HANDS.length)];
+
+            // 勝敗の判定
+            let judgment;
+            if (playerHand === pcHand) {
+                judgment = "あいこ";
+            } else if (WINS_AGAINST[playerHand] === pcHand) {
+                judgment = "勝ち";
+            } else {
+                judgment = "負け";
+            }
+
+            // 表示
+            $("#pc_hands").text(pcHand);
+            $("#judgment").text(judgment);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <script src="js/jquery-2.1.3.min.js"></script>
+    <link rel="stylesheet" href="css/sample.css">
+    <title>じゃんけん</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>じゃんけん</h1>
+    </header>
+
+    <main>
+        <ul>
+            <li id="gu_btn">グー</li>
+            <li id="cho_btn">チョキ</li>
+            <li id="par_btn">パー</li>
+        </ul>
+        <div>コンピュータの出した手は？「<span id="pc_hands">なに？</span>」</div>
+        <div id="judgment">判定は？</div>
+    </main>
+
+    <footer></footer>
+    <script>
+        // じゃんけんの判定を行う関数
+        function janken(playerHand){
+            const r = Math.floor(Math.random()*3) + 1; // 1～3のランダムな整数を生成
+            // コンピュータの手を決定
+            let pc_hands = "";
+            if(r == 1){
+                pc_hands = 'グー';
+            } else
+            if(r == 2){
+                pc_hands = 'チョキ';
+            } else {
+                pc_hands = 'パー';
+            }
+            
+            $("#pc_hands").text(pc_hands); // コンピュータの手を表示
+
+            // 勝敗の判定
+            let judgment = "";
+            if (playerHand == pc_hands) {
+                judgment = "あいこ";
+            } else if (
+                (playerHand == "グー" && pc_hands == "チョキ") ||
+                (playerHand == "チョキ" && pc_hands == "パー") ||
+                (playerHand == "パー" && pc_hands == "グー")
+            ) {
+                judgment = "勝ち";
+            } else {
+                judgment = "負け";
+            }
+            $("#judgment").text(judgment); // 判定を表示
+        }
+
+        // ボタンがクリックされたときの処理
+        $("#gu_btn").on("click", function () {
+            janken("グー");
+        });
+        $("#cho_btn").on("click", function () {
+            janken("チョキ");
+        });
+        $("#par_btn").on("click", function () {
+            janken("パー");
+        });
+    </script>
+</body>
+
+</html>
