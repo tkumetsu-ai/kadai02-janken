@@ -36,6 +36,199 @@ $(function () {
     let centerMode = "select"; // 中央パネル："select"（配分中）/ "result"（結果表示）
     let spinTimer = null;      // CPUの「??」スロット演出
 
+    // ============================================================
+    //  トロフィー
+    // ============================================================
+    const STORAGE_KEY = "jankenBattle.trophies.v1";
+    const RANK_LABEL = { bronze: "BRONZE", silver: "SILVER", gold: "GOLD", platinum: "PLATINUM" };
+    const TYPE_TROPHY = { aggressive: "beatAggressive", defensive: "beatDefensive", balanced: "beatBalanced", random: "beatRandom" };
+    const TROPHIES = [
+        { id: "firstWin", rank: "bronze", name: "初陣の勝利", desc: "初めてゲームに勝つ" },
+        { id: "beatAggressive", rank: "bronze", name: "攻撃型ハンター", desc: "攻撃型のCPUに初めて勝つ" },
+        { id: "beatDefensive", rank: "bronze", name: "防御型ブレイカー", desc: "防御型のCPUに初めて勝つ" },
+        { id: "beatBalanced", rank: "bronze", name: "バランスブレイカー", desc: "バランス型のCPUに初めて勝つ" },
+        { id: "beatRandom", rank: "bronze", name: "カオスを制す者", desc: "気まぐれ型のCPUに初めて勝つ" },
+        { id: "allTypes", rank: "gold", name: "全タイプ制覇", desc: "4種類すべてのCPUに勝つ" },
+        { id: "streak3", rank: "silver", name: "連勝街道", desc: "ゲームに3連勝する" },
+        { id: "streak5", rank: "gold", name: "無敗の王者", desc: "ゲームに5連勝する" },
+        { id: "wins10", rank: "silver", name: "歴戦の勇者", desc: "通算10勝する" },
+        { id: "straight", rank: "silver", name: "ストレート勝ち", desc: "2-0 でゲームに勝つ" },
+        { id: "comeback", rank: "gold", name: "逆転の王", desc: "1ラウンド目を落としてからゲームに勝つ" },
+        { id: "perfectRound", rank: "gold", name: "完全勝利", desc: "LIFE を1も減らさずにラウンドを取る（CHARGE で減らした分も含む）" },
+        { id: "perfectGame", rank: "platinum", name: "パーフェクトゲーム", desc: "ゲーム全体で LIFE を1も減らさずに勝つ（CHARGE で減らした分も含む）" },
+        { id: "cliff", rank: "silver", name: "崖っぷち", desc: "LIFE 1 まで追い込まれてからラウンドを取る" },
+        { id: "kishiArmed", rank: "bronze", name: "最後の賭け", desc: "初めて起死回生を発動して勝負する" },
+        { id: "kishiSuccess", rank: "silver", name: "大逆転", desc: "初めて起死回生を成功させる" },
+        { id: "firstCharge", rank: "bronze", name: "命を燃やせ", desc: "初めて CHARGE を使う" },
+        { id: "bigHit", rank: "silver", name: "会心の一撃", desc: "1ターンで5ダメージ以上を与える" },
+        { id: "oneShot", rank: "gold", name: "一撃必殺", desc: "1ターンでラウンドを決める（相手の LIFE 5→0）" },
+        { id: "guard5", rank: "bronze", name: "鉄壁", desc: "じゃんけんに負けても貫通0に抑える（通算5回）" },
+        { id: "sumWin", rank: "bronze", name: "読み勝ち", desc: "あいこを BP＋DP の合計で制する" },
+        { id: "zeroCost", rank: "silver", name: "ゼロコスト", desc: "BP 0・DP 0 でじゃんけんに勝つ" },
+        { id: "firstLoss", rank: "bronze", name: "敗北から学ぶ", desc: "初めてゲームに負ける" },
+        { id: "tutorial", rank: "bronze", name: "チュートリアル完了", desc: "起死回生 DEMO を体験する" },
+        { id: "master", rank: "platinum", name: "JANKEN MASTER", desc: "ほかのトロフィーをすべて獲得する" }
+    ];
+    const TROPHY_SVG = '<svg class="trophy-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+
+    function defaultStore() {
+        return { v: 1, unlocked: {}, stats: { wins: 0, losses: 0, streak: 0, bestStreak: 0, guards: 0, typeWins: {} } };
+    }
+
+    // ブラウザに保存した獲得状況を読み込む（保存できない環境では、ページを開いている間だけ記録）
+    function loadStore() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            if (saved && saved.v === 1) {
+                const s = defaultStore();
+                s.unlocked = saved.unlocked || {};
+                s.stats = Object.assign(s.stats, saved.stats || {});
+                return s;
+            }
+        } catch (e) { /* 読み込めなければ新しく始める */ }
+        return defaultStore();
+    }
+
+    function saveStore() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (e) { /* 保存できない環境では何もしない */ }
+    }
+
+    let store = loadStore();
+    let newlyUnlocked = {}; // 今回獲得したもの（スタート画面で NEW を付ける）
+
+    function unlock(id) {
+        if (!id || store.unlocked[id]) return;
+        store.unlocked[id] = new Date().toISOString();
+        newlyUnlocked[id] = true;
+        saveStore();
+        showTrophyToast(id);
+        // ほかをすべて獲得したら JANKEN MASTER
+        const all = TROPHIES.every(function (t) { return t.id === "master" || store.unlocked[t.id]; });
+        if (all) unlock("master");
+    }
+
+    // ターンの結果で判定するトロフィー
+    function onTurnResolved(t) {
+        const player = state.player;
+        const won = t.winner === player;
+        state.track.roundLifeLost += player.lost;
+        state.track.gameLifeLost += player.lost;
+        if (player.life === 1) state.track.wasAtOne = true;
+        if (state.demo) return; // デモはトロフィーに数えない
+        if (t.playerKishi) unlock("kishiArmed");
+        if (won && t.kishiSuccess) unlock("kishiSuccess");
+        if (won && t.damage >= 5) unlock("bigHit");
+        if (won && t.cpuLifeBefore === MAX_LIFE && state.cpu.life === 0) unlock("oneShot");
+        if (won && t.winType === "sum") unlock("sumWin");
+        if (won && t.winType === "hand" && player.useBp === 0 && player.useDp === 0) unlock("zeroCost");
+        if (t.winner === state.cpu && t.winType === "hand" && !t.kishiSuccess && t.pierce === 0) {
+            store.stats.guards++;
+            saveStore();
+            if (store.stats.guards >= 5) unlock("guard5");
+        }
+    }
+
+    function onRoundEnd(won) {
+        const track = state.track;
+        if (!won && state.round === 1) track.lostRound1 = true;
+        if (state.demo) return;
+        if (won && track.roundLifeLost === 0) unlock("perfectRound");
+        if (won && track.wasAtOne) unlock("cliff");
+    }
+
+    function onGameEnd(won) {
+        const s = store.stats;
+        if (won) {
+            s.wins++;
+            s.streak++;
+            s.bestStreak = Math.max(s.bestStreak, s.streak);
+            s.typeWins[state.personality] = (s.typeWins[state.personality] || 0) + 1;
+        } else {
+            s.losses++;
+            s.streak = 0;
+        }
+        saveStore();
+        if (!won) {
+            unlock("firstLoss");
+            return;
+        }
+        unlock("firstWin");
+        unlock(TYPE_TROPHY[state.personality]);
+        if (Object.keys(PERSONALITIES).every(function (k) { return s.typeWins[k] > 0; })) unlock("allTypes");
+        if (s.streak >= 3) unlock("streak3");
+        if (s.streak >= 5) unlock("streak5");
+        if (s.wins >= 10) unlock("wins10");
+        if (state.cpu.roundWins === 0) unlock("straight");
+        if (state.track.lostRound1) unlock("comeback");
+        if (state.track.gameLifeLost === 0) unlock("perfectGame");
+    }
+
+    // 獲得の通知（画面右上に数秒表示）
+    function showTrophyToast(id) {
+        const t = TROPHIES.find(function (x) { return x.id === id; });
+        const $toast = $('<div class="trophy-toast" role="status">').addClass("rank-" + t.rank);
+        $toast.append(TROPHY_SVG);
+        const $body = $('<div class="tt-body">').appendTo($toast);
+        $('<span class="lbl tt-head">').text("TROPHY UNLOCKED · " + RANK_LABEL[t.rank]).appendTo($body);
+        $("<strong>").text(t.name).appendTo($body);
+        $("<small>").text(t.desc).appendTo($body);
+        $toast.appendTo("#toast-area");
+        setTimeout(function () { $toast.addClass("out"); }, 3600);
+        setTimeout(function () { $toast.remove(); }, 4000);
+    }
+
+    function formatDate(iso) {
+        const d = new Date(iso);
+        return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+    }
+
+    // スタート画面のトロフィー一覧
+    function renderTrophies() {
+        const got = TROPHIES.filter(function (t) { return store.unlocked[t.id]; }).length;
+        $("#trophy-count").text(got + " / " + TROPHIES.length);
+        $("#trophy-bar-fill").css("width", (got / TROPHIES.length * 100) + "%");
+        const s = store.stats;
+        $("#trophy-stats").text("通算 " + s.wins + "勝 " + s.losses + "敗・現在 " + s.streak + "連勝・最高 " + s.bestStreak + "連勝");
+        const $list = $("#trophy-list").empty();
+        TROPHIES.forEach(function (t) {
+            const at = store.unlocked[t.id];
+            const $li = $("<li>").addClass("trophy rank-" + t.rank + (at ? " unlocked" : " locked"));
+            $li.append(TROPHY_SVG);
+            const $body = $('<div class="tr-body">').appendTo($li);
+            $('<span class="lbl tr-rank">').text(RANK_LABEL[t.rank]).appendTo($body);
+            $("<strong>").text(t.name).appendTo($body);
+            $("<small>").text(t.desc).appendTo($body);
+            $('<span class="tr-date">').text(at ? formatDate(at) + " 獲得" : "未獲得").appendTo($body);
+            if (newlyUnlocked[t.id]) $('<span class="tr-new num">NEW</span>').appendTo($li);
+            $li.appendTo($list);
+        });
+        updateTrophyToggle();
+    }
+
+    // スマホでは一覧を折りたたむ（開閉ボタンはスマホ幅のときだけ CSS で表示）
+    function updateTrophyToggle() {
+        const open = $(".trophy-section").hasClass("open");
+        const newCount = Object.keys(newlyUnlocked).length;
+        const $btn = $("#trophy-toggle").attr("aria-expanded", open ? "true" : "false").empty();
+        $("<span>").text(open ? "▲ 一覧を閉じる" : "▼ 一覧を見る").appendTo($btn);
+        if (newCount > 0 && !open) $('<span class="tr-new-count num">').text("NEW " + newCount).appendTo($btn);
+    }
+
+    function toggleTrophyList() {
+        $(".trophy-section").toggleClass("open");
+        updateTrophyToggle();
+    }
+
+    function resetTrophies() {
+        if (!window.confirm("獲得したトロフィーと戦績をすべて消去します。よろしいですか？")) return;
+        store = defaultStore();
+        newlyUnlocked = {};
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* 何もしない */ }
+        renderTrophies();
+    }
+
     function createFighter(name) {
         return {
             name: name,
@@ -64,6 +257,8 @@ $(function () {
             phase: "select", // select / roundEnd / gameEnd / demoEnd
             demo: false,     // 起死回生デモ中か
             sel: { bp: 1, dp: 1 },
+            // トロフィー判定用の記録
+            track: { lostRound1: false, roundLifeLost: 0, gameLifeLost: 0, wasAtOne: false },
             player: createFighter("YOU"),
             cpu: createFighter("CPU")
         };
@@ -88,6 +283,8 @@ $(function () {
         });
         state.turn = 1;
         state.phase = "select";
+        state.track.roundLifeLost = 0;
+        state.track.wasAtOne = false;
         state.sel = { bp: 1, dp: 1 };
         centerMode = "select";
         clearEffects();
@@ -231,6 +428,8 @@ $(function () {
         restartAnimation($("#player-hand, #cpu-hand"), "glitch-in");
 
         const handResult = judgeHand(player.hand, cpu.hand);
+        const cpuLifeBefore = cpu.life;          // トロフィー「一撃必殺」の判定用
+        const playerKishi = player.kishiOn;      // トロフィー「最後の賭け」の判定用
         let winner = null;
         let loser = null;
         let winType = null; // "hand"：じゃんけんの勝ち / "sum"：あいこで合計値の勝ち
@@ -333,6 +532,12 @@ $(function () {
             logType
         );
 
+        // トロフィーの判定（ポイントを消費する前の、このターンの配分で判定する）
+        onTurnResolved({
+            winner: winner, winType: winType, damage: damage, pierce: pierce,
+            kishiSuccess: kishiSuccess, playerKishi: playerKishi, cpuLifeBefore: cpuLifeBefore
+        });
+
         // 使ったポイントの消費・起死回生の使用済み処理
         [player, cpu].forEach(function (f) {
             f.bp -= f.useBp;
@@ -380,6 +585,7 @@ $(function () {
             if (state.demo) {
                 // デモは1回勝負で終了（ラウンド判定はしない）
                 state.phase = "demoEnd";
+                unlock("tutorial");
             } else {
                 checkRoundEnd();
             }
@@ -396,9 +602,11 @@ $(function () {
         roundWinner.roundWins++;
         addLog("ROUND " + state.round, roundWinner.name + " の勝ち", "round");
         const win = roundWinner === player;
+        onRoundEnd(win);
 
         if (roundWinner.roundWins >= ROUNDS_TO_WIN) {
             state.phase = "gameEnd";
+            onGameEnd(win);
             showOverlay({
                 sub: "FINAL RESULT",
                 title: win ? "VICTORY" : "DEFEAT",
@@ -596,6 +804,8 @@ $(function () {
         $("<span>").addClass("tag").text(tag).appendTo($li);
         $("<span>").text(text).appendTo($li);
         $li.prependTo("#log-list");
+        // 新しい行は一番上に入るので、スクロールして読んでいても最新の行が見えるように戻す
+        $("#log-list").scrollTop(0);
     }
 
     function showOverlay(o) {
@@ -654,6 +864,11 @@ $(function () {
         if (!canCharge(player)) return;
         applyCharge(player);
         addLog("R" + state.round + "-T" + state.turn, "YOU CHARGE：LIFE −1 → BP/DP +" + CHARGE_AMOUNT, "charge");
+        // CHARGE で減らした LIFE も「完全勝利」の判定では減らしたものとして数える
+        state.track.roundLifeLost += 1;
+        state.track.gameLifeLost += 1;
+        if (player.life === 1) state.track.wasAtOne = true;
+        if (!state.demo) unlock("firstCharge");
         render();
         restartAnimation($("#player-bp, #player-dp"), "bump");
         restartAnimation($("#charge-btn"), "charged");
@@ -673,6 +888,7 @@ $(function () {
     }
 
     function startGame(type) {
+        newlyUnlocked = {}; // 「NEW」表示は、次のゲームを始めたら消す
         initGame(type);
         $("#cpu-type-label").text(PERSONALITIES[type].name);
         $("#demo-badge").addClass("hidden");
@@ -721,6 +937,7 @@ $(function () {
         $("#overlay").addClass("hidden");
         $("#header-info").addClass("hidden");
         $("#battle-screen").addClass("hidden");
+        renderTrophies();
         $("#start-screen").removeClass("hidden");
     }
 
@@ -733,6 +950,11 @@ $(function () {
             backToStart();
         }
     }
+
+    // スタート画面のトロフィー一覧
+    renderTrophies();
+    $("#trophy-reset").on("click", resetTrophies);
+    $("#trophy-toggle").on("click", toggleTrophyList);
 
     // スタート画面の傾向ゲージを作る
     $(".mini-cells").each(function () {

@@ -93,6 +93,20 @@
                 </div>
             </div>
 
+            <!-- トロフィー（獲得状況はブラウザに保存） -->
+            <section class="trophy-section" aria-labelledby="trophy-title">
+                <div class="trophy-head">
+                    <span class="lbl trophy-title" id="trophy-title">TROPHIES</span>
+                    <span class="num trophy-count" id="trophy-count">0 / 0</span>
+                    <div class="trophy-bar" aria-hidden="true"><div class="fill" id="trophy-bar-fill"></div></div>
+                    <span class="trophy-stats" id="trophy-stats"></span>
+                    <button class="trophy-reset" id="trophy-reset">RESET</button>
+                    <!-- スマホのみ表示：一覧の開閉 -->
+                    <button class="trophy-toggle" id="trophy-toggle" aria-expanded="false" aria-controls="trophy-list"></button>
+                </div>
+                <ul class="trophy-list" id="trophy-list"></ul>
+            </section>
+
             <p class="lbl start-blink c-you">SELECT A CPU TO START</p>
         </section>
 
@@ -307,6 +321,8 @@
     <div id="countdown" class="hidden"><span id="countdown-text"></span></div>
     <!-- 画面フラッシュ -->
     <div id="flash"></div>
+    <!-- トロフィー獲得の通知 -->
+    <div id="toast-area" aria-live="polite"></div>
 
     <!-- ラウンド終了・ゲーム終了 -->
     <div id="overlay" class="hidden">
