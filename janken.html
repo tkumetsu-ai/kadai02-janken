@@ -17,13 +17,25 @@
     <header class="site-header">
         <div class="logo">
             <span class="logo-mark"></span>
-            <h1>JANKEN BATTLE <span class="logo-sub">ARENA</span></h1>
+            <div class="logo-text">
+                <h1>JANKEN BATTLE <span class="logo-sub">ARENA</span></h1>
+                <!-- スマホの対戦中だけ表示：CPU TYPE（ヘッダーの横幅が足りないため、ここに出す） -->
+                <span class="logo-type" id="logo-type"></span>
+            </div>
         </div>
         <div class="header-info hidden" id="header-info">
             <span class="demo-badge hidden" id="demo-badge">DEMO</span>
             <span class="lbl">CPU TYPE</span>
             <span class="header-cpu-type" id="cpu-type-label"></span>
-            <button class="rule-btn" id="rule-btn" aria-haspopup="dialog">? RULE<kbd>R</kbd></button>
+            <button class="rule-btn" id="rule-btn" aria-haspopup="dialog" aria-label="ルールを見る">
+                <span class="hb-ic" aria-hidden="true">?</span><span class="hb-text">RULE</span><kbd>R</kbd>
+            </button>
+            <button class="rule-btn sub-btn" id="restart-btn" aria-haspopup="dialog" aria-label="最初からやり直す">
+                <svg class="hb-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="hb-text">RESTART</span>
+            </button>
+            <button class="rule-btn sub-btn" id="home-btn" aria-haspopup="dialog" aria-label="スタート画面に戻る">
+                <svg class="hb-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="hb-text">HOME</span>
+            </button>
         </div>
     </header>
 
@@ -43,7 +55,7 @@
 
             <div class="type-select">
                 <div class="type-head">
-                    <span class="lbl c-you">SELECT CPU TYPE</span>
+                    <span class="lbl c-you select-blink">SELECT CPU TYPE</span>
                     <span class="lbl kbd-hint">PRESS <kbd>1</kbd> – <kbd>4</kbd></span>
                 </div>
                 <div class="type-list">
@@ -114,31 +126,35 @@
                 </div>
             </div>
 
-            <div class="rule-list">
-                <div class="rule panel">
-                    <span class="lbl">DAMAGE</span>
-                    <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
-                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。マイナスは 0。使った分は消費（1ターン合計5まで）</span>
+            <!-- ルール（トロフィーと同じく見出しを付ける） -->
+            <section class="rules-section" aria-labelledby="rules-title">
+                <div class="rules-head"><span class="lbl rules-title" id="rules-title">RULES</span></div>
+                <div class="rule-list">
+                    <div class="rule panel">
+                        <span class="lbl">DAMAGE</span>
+                        <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
+                        <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。マイナスは 0。使った分は消費（1ターン合計5まで）</span>
+                    </div>
+                    <div class="rule panel">
+                        <span class="lbl">DRAW</span>
+                        <span class="rule-main mono"><b class="c-bp">BP</b> ＋ <b class="c-dp">DP</b> の合計が大きい方が勝ち</span>
+                        <span class="rule-sub">負けた方に 1 ダメージ。合計も同じなら引き分け</span>
+                    </div>
+                    <div class="rule panel">
+                        <span class="lbl c-kishi">KISHI KAISEI</span>
+                        <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> 逆転</span>
+                        <span class="rule-sub">自分 LIFE 1・相手 LIFE 2以上で解放（1ラウンド1回）</span>
+                        <button class="demo-btn" id="demo-btn">
+                            <span>DEMO を体験</span><kbd>D</kbd>
+                        </button>
+                    </div>
+                    <div class="rule panel">
+                        <span class="lbl c-life">CHARGE</span>
+                        <span class="rule-main"><span class="c-life">LIFE −1</span> で <b class="c-bp">BP</b>・<b class="c-dp">DP</b> を ＋3 回復</span>
+                        <span class="rule-sub">LIFE 2以上のとき、1ターンに1回。BP / DP の上限は 10。押すと確認が出る</span>
+                    </div>
                 </div>
-                <div class="rule panel">
-                    <span class="lbl">DRAW</span>
-                    <span class="rule-main mono"><b class="c-bp">BP</b> ＋ <b class="c-dp">DP</b> の合計が大きい方が勝ち</span>
-                    <span class="rule-sub">負けた方に 1 ダメージ。合計も同じなら引き分け</span>
-                </div>
-                <div class="rule panel">
-                    <span class="lbl c-kishi">KISHI KAISEI</span>
-                    <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> 逆転</span>
-                    <span class="rule-sub">自分 LIFE 1・相手 LIFE 2以上で解放（1ラウンド1回）</span>
-                    <button class="demo-btn" id="demo-btn">
-                        <span>DEMO を体験</span><kbd>D</kbd>
-                    </button>
-                </div>
-                <div class="rule panel">
-                    <span class="lbl c-life">CHARGE</span>
-                    <span class="rule-main"><span class="c-life">LIFE −1</span> で <b class="c-bp">BP</b>・<b class="c-dp">DP</b> を ＋3 回復</span>
-                    <span class="rule-sub">LIFE 2以上のとき、1ターンに1回。BP / DP の上限は 10。押すと確認が出る</span>
-                </div>
-            </div>
+            </section>
 
             <!-- トロフィー（獲得状況はブラウザに保存） -->
             <section class="trophy-section" aria-labelledby="trophy-title">
@@ -400,6 +416,18 @@
             </div>
             <p class="ov-text" id="ov-text"></p>
             <button id="ov-btn" class="num"><span id="ov-btn-label"></span><kbd>Enter</kbd></button>
+        </div>
+    </div>
+
+    <!-- やり直す・スタート画面に戻る の確認（共通） -->
+    <div id="confirm-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <div class="confirm-box">
+            <h2 class="num" id="confirm-title"></h2>
+            <p class="confirm-text" id="confirm-text"></p>
+            <div class="charge-actions">
+                <button class="cm-cancel" id="confirm-cancel">やめる<kbd>Esc</kbd></button>
+                <button class="cm-ok confirm-ok" id="confirm-ok"><span id="confirm-ok-label"></span><kbd>Enter</kbd></button>
+            </div>
         </div>
     </div>
 

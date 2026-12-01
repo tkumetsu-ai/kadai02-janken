@@ -363,6 +363,7 @@ $(function () {
             sel: { bp: 0, dp: 0 },
             // トロフィー判定用の記録
             track: { lostRound1: false, roundLifeLost: 0, gameLifeLost: 0, wasAtOne: false },
+            played: false,   // 1ターン以上勝負したか（途中でやめたときに連勝記録をリセットするかの判定用）
             player: createFighter("YOU", MAX_POINT, MAX_POINT),
             cpu: createFighter("CPU", lv.bp0, lv.dp0)
         };
@@ -639,6 +640,7 @@ $(function () {
             logType
         );
 
+        state.played = true;
         // トロフィーの判定（ポイントを消費する前の、このターンの配分で判定する）
         onTurnResolved({
             winner: winner, winType: winType, damage: damage, pierce: pierce,
@@ -865,6 +867,9 @@ $(function () {
         $("#hands").toggleClass("hidden", demoEnd);
         $("#demo-exit").toggleClass("hidden", !demoEnd);
 
+        // やり直す・戻るボタン（「じゃん・けん・ぽん」の演出中は押せない）
+        $("#restart-btn, #home-btn").prop("disabled", busy);
+
         // 手のボタン
         $(".hand-btn").prop("disabled", !selecting);
         if (selecting) $(".hand-btn").removeClass("picked");
@@ -1038,7 +1043,8 @@ $(function () {
         level = Math.min(level || 1, unlockedLevel(type)); // 未解放のレベルでは始めない
         newlyUnlocked = {}; // 「NEW」表示は、次のゲームを始めたら消す
         initGame(type, level);
-        $("#cpu-type-label").text(PERSONALITIES[type].name + " Lv" + level);
+        $("#cpu-type-label, #logo-type").text(PERSONALITIES[type].name + " Lv" + level);
+        $("body").addClass("in-battle");
         $("#demo-badge").addClass("hidden");
         $("#header-info").removeClass("hidden");
         $("#start-screen").addClass("hidden");
@@ -1079,12 +1085,93 @@ $(function () {
         ruleReturnFocus = null;
     }
 
+    // ---------- 確認画面（やり直す・スタート画面に戻る） ----------
+    let confirmAction = null;
+    let confirmReturnFocus = null;
+    function openConfirm(o) {
+        if (busy || state === null) return;
+        $("#confirm-title").text(o.title);
+        $("#confirm-text").text(o.text);
+        $("#confirm-ok-label").text(o.ok);
+        confirmAction = o.action;
+        confirmReturnFocus = document.activeElement;
+        $("#confirm-modal").removeClass("hidden");
+        $("#confirm-ok").trigger("focus");
+    }
+
+    function closeConfirm() {
+        $("#confirm-modal").addClass("hidden");
+        if (confirmReturnFocus && document.body.contains(confirmReturnFocus)) $(confirmReturnFocus).trigger("focus");
+        confirmReturnFocus = null;
+        confirmAction = null;
+    }
+
+    function runConfirm() {
+        const action = confirmAction;
+        closeConfirm();
+        if (action) action();
+    }
+
+    // RESTART：同じ CPU TYPE・同じレベルで、ラウンド1からやり直す（デモならデモをやり直す）
+    // 途中でやめたときに連勝記録をリセットするか（1ターン以上勝負していて、デモではなく、まだ決着していない）
+    function willForfeit() {
+        return state !== null && !state.demo && state.played && state.phase !== "gameEnd";
+    }
+
+    // 途中でやめたときは連勝記録だけを 0 に戻す（敗戦数には数えず、トロフィーの対象にもしない）
+    function forfeit() {
+        if (!willForfeit()) return;
+        store.stats.streak = 0;
+        saveStore();
+    }
+
+    function forfeitNote() {
+        return willForfeit()
+            ? "連勝記録は 0 に戻ります（負けの数には数えません）。"
+            : "まだ勝負していないので、記録には残りません。";
+    }
+
+    function restartGame() {
+        if (state === null) return;
+        forfeit();
+        const demo = state.demo;
+        const type = state.personality;
+        const level = state.level;
+        closeRules();
+        $("#overlay").addClass("hidden");
+        if (demo) startDemo();
+        else startGame(type, level);
+    }
+
+    function askRestart() {
+        openConfirm({
+            title: "RESTART?",
+            text: "今の対戦をやめて、同じ CPU・同じレベルでラウンド1から最初にやり直します。" + forfeitNote(),
+            ok: "やり直す",
+            action: restartGame
+        });
+    }
+
+    function askHome() {
+        openConfirm({
+            title: "HOME?",
+            text: "今の対戦をやめて、スタート画面に戻ります。" + forfeitNote(),
+            ok: "スタート画面に\n戻る",
+            action: function () {
+                forfeit();
+                backToStart();
+            }
+        });
+    }
+
     function backToStart() {
         state = null;
         closeRules();
         $("#charge-modal").addClass("hidden");
+        $("#confirm-modal").addClass("hidden");
         $("#overlay").addClass("hidden");
         $("#header-info").addClass("hidden");
+        $("body").removeClass("in-battle");
         $("#battle-screen").addClass("hidden");
         renderTrophies();
         renderTypeCards();
@@ -1180,6 +1267,14 @@ $(function () {
     $("#demo-exit").on("click", backToStart);
     $("#ov-btn").on("click", onOverlayButton);
     $("#rule-btn").on("click", openRules);
+    $("#restart-btn").on("click", askRestart);
+    $("#home-btn").on("click", askHome);
+    $("#confirm-ok").on("click", runConfirm);
+    $("#confirm-cancel").on("click", closeConfirm);
+    // 背景（暗い部分）をクリックしてもやめる
+    $("#confirm-modal").on("click", function (e) {
+        if (e.target === this) closeConfirm();
+    });
     $("#rule-close").on("click", closeRules);
     // 背景（暗い部分）をクリックしても閉じる
     $("#rule-modal").on("click", function (e) {
@@ -1189,6 +1284,18 @@ $(function () {
     // キーボード操作
     $(document).on("keydown", function (e) {
         const key = (e.key || "").toLowerCase();
+
+        // やり直す・戻るの確認中は Enter で実行、Esc でやめる。ほかのキーは受け付けない
+        if (!$("#confirm-modal").hasClass("hidden")) {
+            if (key === "enter") {
+                e.preventDefault();
+                runConfirm();
+            } else if (key === "escape") {
+                e.preventDefault();
+                closeConfirm();
+            }
+            return;
+        }
 
         // CHARGE の確認中は Enter で実行、Esc でやめる。ほかのキーは受け付けない
         if (!$("#charge-modal").hasClass("hidden")) {
