@@ -47,34 +47,70 @@
                     <span class="lbl kbd-hint">PRESS <kbd>1</kbd> – <kbd>4</kbd></span>
                 </div>
                 <div class="type-list">
-                    <button class="ptype" data-type="aggressive">
-                        <span class="ptype-head"><kbd>1</kbd><span class="lbl">AGGRESSIVE</span></span>
-                        <strong>攻撃型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="5" data-kind="bp"></span><span class="num t-max c-bp">5</span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="2" data-kind="dp"></span><span class="num t-max c-dp">2</span></span>
-                        <small>BP は最大5、DP は最大2。攻めに全振りしてくる</small>
-                    </button>
-                    <button class="ptype" data-type="defensive">
-                        <span class="ptype-head"><kbd>2</kbd><span class="lbl">DEFENSIVE</span></span>
-                        <strong>防御型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="2" data-kind="bp"></span><span class="num t-max c-bp">2</span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="5" data-kind="dp"></span><span class="num t-max c-dp">5</span></span>
-                        <small>BP は最大2、DP は最大5。守りを固めて粘る</small>
-                    </button>
-                    <button class="ptype" data-type="balanced">
-                        <span class="ptype-head"><kbd>3</kbd><span class="lbl">BALANCED</span></span>
-                        <strong>バランス型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="3" data-kind="bp"></span><span class="num t-max c-bp">3</span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="3" data-kind="dp"></span><span class="num t-max c-dp">3</span></span>
-                        <small>BP・DP とも最大3。堅実で読みにくい</small>
-                    </button>
-                    <button class="ptype" data-type="random">
-                        <span class="ptype-head"><kbd>4</kbd><span class="lbl">CHAOS</span></span>
-                        <strong>気まぐれ型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="5" data-kind="bp"></span><span class="num t-max c-bp">5</span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="5" data-kind="dp"></span><span class="num t-max c-dp">5</span></span>
-                        <small>BP・DP とも最大5（合計5まで）。何が来るか分からない</small>
-                    </button>
+                    <div class="ptype" data-type="aggressive">
+                        <!-- カード本体：押すと選んでいるレベルで対戦開始 -->
+                        <button class="ptype-main">
+                            <span class="ptype-head"><kbd>1</kbd></span>
+                            <strong>攻撃型</strong>
+                            <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells bp"></span><span class="num t-max c-bp"></span></span>
+                            <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells dp"></span><span class="num t-max c-dp"></span></span>
+                            <small><span class="flavor"></span><span class="lv-info"></span></small>
+                        </button>
+                        <!-- レベルの切り替え（同じタイプの1つ下のレベルで勝つと解放） -->
+                        <div class="lv-select" role="group" aria-label="攻撃型のレベル">
+                            <button class="lv-btn num" data-level="1">LV1</button>
+                            <button class="lv-btn num" data-level="2"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV2</button>
+                            <button class="lv-btn num" data-level="3"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV3</button>
+                        </div>
+                    </div>
+                    <div class="ptype" data-type="defensive">
+                        <!-- カード本体：押すと選んでいるレベルで対戦開始 -->
+                        <button class="ptype-main">
+                            <span class="ptype-head"><kbd>2</kbd></span>
+                            <strong>防御型</strong>
+                            <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells bp"></span><span class="num t-max c-bp"></span></span>
+                            <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells dp"></span><span class="num t-max c-dp"></span></span>
+                            <small><span class="flavor"></span><span class="lv-info"></span></small>
+                        </button>
+                        <!-- レベルの切り替え（同じタイプの1つ下のレベルで勝つと解放） -->
+                        <div class="lv-select" role="group" aria-label="防御型のレベル">
+                            <button class="lv-btn num" data-level="1">LV1</button>
+                            <button class="lv-btn num" data-level="2"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV2</button>
+                            <button class="lv-btn num" data-level="3"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV3</button>
+                        </div>
+                    </div>
+                    <div class="ptype" data-type="balanced">
+                        <!-- カード本体：押すと選んでいるレベルで対戦開始 -->
+                        <button class="ptype-main">
+                            <span class="ptype-head"><kbd>3</kbd></span>
+                            <strong>バランス型</strong>
+                            <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells bp"></span><span class="num t-max c-bp"></span></span>
+                            <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells dp"></span><span class="num t-max c-dp"></span></span>
+                            <small><span class="flavor"></span><span class="lv-info"></span></small>
+                        </button>
+                        <!-- レベルの切り替え（同じタイプの1つ下のレベルで勝つと解放） -->
+                        <div class="lv-select" role="group" aria-label="バランス型のレベル">
+                            <button class="lv-btn num" data-level="1">LV1</button>
+                            <button class="lv-btn num" data-level="2"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV2</button>
+                            <button class="lv-btn num" data-level="3"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV3</button>
+                        </div>
+                    </div>
+                    <div class="ptype" data-type="random">
+                        <!-- カード本体：押すと選んでいるレベルで対戦開始 -->
+                        <button class="ptype-main">
+                            <span class="ptype-head"><kbd>4</kbd></span>
+                            <strong>気まぐれ型</strong>
+                            <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells bp"></span><span class="num t-max c-bp"></span></span>
+                            <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells dp"></span><span class="num t-max c-dp"></span></span>
+                            <small><span class="flavor"></span><span class="lv-info"></span></small>
+                        </button>
+                        <!-- レベルの切り替え（同じタイプの1つ下のレベルで勝つと解放） -->
+                        <div class="lv-select" role="group" aria-label="気まぐれ型のレベル">
+                            <button class="lv-btn num" data-level="1">LV1</button>
+                            <button class="lv-btn num" data-level="2"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV2</button>
+                            <button class="lv-btn num" data-level="3"><svg class="lock-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LV3</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -158,14 +194,14 @@
                     <div class="pt-block">
                         <div class="pt-head">
                             <span class="lbl c-bp">BP<small>攻撃ポイント 残り</small></span>
-                            <span><span class="num pt-num c-bp glow-bp" id="cpu-bp">10</span><span class="num of">/10</span></span>
+                            <span><span class="num pt-num c-bp glow-bp" id="cpu-bp">10</span><span class="num of" id="cpu-bp-of">/10</span></span>
                         </div>
                         <div class="cells bp" id="cpu-bp-cells"></div>
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
                             <span class="lbl c-dp">DP<small>防御ポイント 残り</small></span>
-                            <span><span class="num pt-num c-dp glow-dp" id="cpu-dp">10</span><span class="num of">/10</span></span>
+                            <span><span class="num pt-num c-dp glow-dp" id="cpu-dp">10</span><span class="num of" id="cpu-dp-of">/10</span></span>
                         </div>
                         <div class="cells dp" id="cpu-dp-cells"></div>
                     </div>
@@ -263,14 +299,14 @@
                     <div class="pt-block">
                         <div class="pt-head">
                             <span class="lbl c-bp">BP<small>攻撃ポイント 残り</small></span>
-                            <span><span class="num pt-num c-bp glow-bp" id="player-bp">10</span><span class="num of">/10</span></span>
+                            <span><span class="num pt-num c-bp glow-bp" id="player-bp">10</span><span class="num of" id="player-bp-of">/10</span></span>
                         </div>
                         <div class="cells bp" id="player-bp-cells"></div>
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
                             <span class="lbl c-dp">DP<small>防御ポイント 残り</small></span>
-                            <span><span class="num pt-num c-dp glow-dp" id="player-dp">10</span><span class="num of">/10</span></span>
+                            <span><span class="num pt-num c-dp glow-dp" id="player-dp">10</span><span class="num of" id="player-dp-of">/10</span></span>
                         </div>
                         <div class="cells dp" id="player-dp-cells"></div>
                     </div>
@@ -400,7 +436,7 @@
                 <dt class="c-kishi">起死回生</dt>
                 <dd>自分の LIFE 1・BP 0・DP 0、相手の LIFE 2以上で使える。発動中にじゃんけんで勝つと <span class="c-life">LIFE</span> を入れ替える（1ラウンド1回）。</dd>
                 <dt>CPU TYPE</dt>
-                <dd>CPU が1ターンに使える上限はタイプごとに違う。攻撃型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 2</span>／防御型 <span class="c-bp">BP 2</span>・<span class="c-dp">DP 5</span>／バランス型 <span class="c-bp">BP 3</span>・<span class="c-dp">DP 3</span>／気まぐれ型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 5</span>（いずれも合計5まで）。</dd>
+                <dd>CPU が1ターンに使える上限はタイプとレベルで違う（強くなるのは CPU だけ）。<br>Lv1：合計5まで。攻撃型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 2</span>／防御型 <span class="c-bp">BP 2</span>・<span class="c-dp">DP 5</span>／バランス型 3・3／気まぐれ型 5・5<br>Lv2：合計7まで。攻撃型は <span class="c-bp">BP</span> 初期13・最大7、防御型は <span class="c-dp">DP</span> 初期13・最大7、バランス型は初期13・最大4・4、気まぐれ型は初期13・最大7・7<br>Lv3：合計8まで。攻撃型は <span class="c-bp">BP</span> 初期16・最大8、防御型は <span class="c-dp">DP</span> 初期16・最大8、バランス型は初期16・最大5・5、気まぐれ型は初期16・最大8・8<br>同じタイプの1つ下のレベルで勝つと、次のレベルが選べるようになる。</dd>
                 <dt>勝敗</dt>
                 <dd>LIFE が 0 になった方がそのラウンドの負け。3ラウンド制で、先に 2 ラウンド取った方の勝ち。</dd>
             </dl>

@@ -191,7 +191,11 @@ kbd {
 .type-select { width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .type-head { display: flex; justify-content: space-between; align-items: center; }
 .type-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-.ptype {
+/* CPU TYPE カード：本体（.ptype-main）を押すと対戦開始。右上の LV 切り替えは本体の外に重ねる */
+.ptype { position: relative; display: flex; }
+.ptype-main {
+    flex: 1;
+    width: 100%;
     padding: clamp(14px, 2vh, 22px) 24px;
     display: flex;
     flex-direction: column;
@@ -202,16 +206,36 @@ kbd {
     border-radius: 4px;
     transition: transform .15s, border-color .15s, box-shadow .15s;
 }
-.ptype:hover, .ptype:focus-visible {
+.ptype-main:hover, .ptype-main:focus-visible {
     outline: none;
-    transform: translateY(-4px);
+    /* 右上のレベル切り替えとずれないよう、カードは動かさない */
     border-color: var(--you);
     box-shadow: 0 0 24px rgba(0, 229, 255, .35);
 }
 .ptype-head { display: flex; justify-content: space-between; align-items: center; }
 .ptype-head kbd { font-size: 15px; margin: 0; }
-.ptype strong { font-size: clamp(22px, 3vh, 28px); font-weight: 900; letter-spacing: .06em; }
-.ptype small { font-size: 15px; color: var(--muted); line-height: 1.6; }
+.ptype-main strong { font-size: clamp(22px, 3vh, 28px); font-weight: 900; letter-spacing: .06em; }
+.ptype-main small { display: flex; flex-direction: column; font-size: 15px; color: var(--muted); line-height: 1.6; }
+.lv-info { font-size: 14px; color: var(--text); }
+
+/* レベル切り替え（カード右上） */
+.lv-select { position: absolute; top: clamp(12px, 1.8vh, 20px); right: 16px; display: flex; gap: 4px; }
+.lv-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border: 1px solid var(--line-2);
+    border-radius: 3px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .06em;
+}
+.lv-btn:hover:not(:disabled), .lv-btn:focus-visible { outline: none; border-color: var(--you); color: var(--you); }
+.lv-btn[aria-pressed="true"] { background: var(--you); border-color: var(--you); color: var(--bg); box-shadow: 0 0 12px rgba(0, 229, 255, .5); }
+.lv-btn.locked { border-style: dashed; color: var(--dim); }
+.lock-ic { display: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.lv-btn.locked .lock-ic { display: block; }
 .tendency { display: flex; align-items: center; gap: 10px; }
 .tendency .lbl { width: 22px; }
 .mini-cells { flex: 1; display: flex; gap: 3px; }
@@ -231,6 +255,7 @@ kbd {
 .rank-silver { --rank: #C3CCDA; }
 .rank-gold { --rank: #FFC53D; }
 .rank-platinum { --rank: #9FF3FF; }
+.rank-level { --rank: var(--you); } /* レベル解放の通知 */
 .trophy-ic { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .trophy-section { width: 100%; display: flex; flex-direction: column; gap: 16px; }
@@ -1011,8 +1036,8 @@ kbd {
     #start-screen { gap: clamp(10px, 1.8vh, 20px); padding-top: 12px; padding-bottom: 8px; }
     .hero-title { font-size: clamp(40px, 6.5vh, 60px); }
     .hh { width: 36px; height: 36px; }
-    .ptype { gap: 6px; }
-    .ptype small, .rule-sub { line-height: 1.4; }
+    .ptype-main { gap: 6px; }
+    .ptype-main small, .rule-sub { line-height: 1.4; }
     .demo-btn { padding: 6px 14px; margin-top: 0; }
     .hero { gap: 4px; }
     .type-select { gap: 8px; }
@@ -1042,6 +1067,11 @@ kbd {
     .hero-title { font-size: clamp(28px, 8.5vw, 48px); }
     .hh { width: 44px; height: 44px; }
     .type-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    /* スマホ：キー表示が消えるので、カード上部をレベル切り替えの置き場にする */
+    .ptype-main { padding: 48px 14px 14px; }
+    .lv-select { top: 12px; left: 12px; right: 12px; justify-content: flex-start; gap: 3px; }
+    .lv-btn { padding: 3px 6px; }
+    .lv-btn.locked .lock-ic { display: none; } /* 幅が足りないので、未解放は点線の枠だけで示す */
     .trophy-list { gap: 8px; }
     .trophy-bar { order: 5; flex-basis: 100%; }
     .trophy-toggle { order: 6; width: 100%; min-height: 44px; }

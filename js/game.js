@@ -14,15 +14,48 @@ $(function () {
     const CHARGE_AMOUNT = 3; // CHARGE で回復する BP / DP の量（LIFE を 1 消費）
     const ROUNDS_TO_WIN = 2;
 
-    // CPUの性格：BP/DPを「残量の何割」使うかの範囲 [最小, 最大]
-    // maxBp / maxDp：そのタイプが1ターンに使える BP / DP の上限
-    // bp / dp：使える量（残量と上限の小さい方）のうち、何割を使うかの範囲 [最小, 最大]
+    // CPUの性格
+    // bp / dp：使える量（残量と1ターンの上限の小さい方）のうち、何割を使うかの範囲 [最小, 最大]
     const PERSONALITIES = {
-        aggressive: { name: "攻撃型", maxBp: 5, maxDp: 2, bp: [0.6, 1.0], dp: [0.0, 1.0] },
-        defensive: { name: "防御型", maxBp: 2, maxDp: 5, bp: [0.0, 1.0], dp: [0.6, 1.0] },
-        balanced: { name: "バランス型", maxBp: 3, maxDp: 3, bp: [0.3, 1.0], dp: [0.3, 1.0] },
-        random: { name: "気まぐれ型", maxBp: 5, maxDp: 5, bp: [0.0, 1.0], dp: [0.0, 1.0] }
+        aggressive: { name: "攻撃型", flavor: "攻めに全振り", bp: [0.6, 1.0], dp: [0.0, 1.0] },
+        defensive: { name: "防御型", flavor: "守りを固めて粘る", bp: [0.0, 1.0], dp: [0.6, 1.0] },
+        balanced: { name: "バランス型", flavor: "堅実で読みにくい", bp: [0.3, 1.0], dp: [0.3, 1.0] },
+        random: { name: "気まぐれ型", flavor: "何が来るか分からない", bp: [0.0, 1.0], dp: [0.0, 1.0] }
     };
+
+    // CPU のレベル（CPU 側だけが強くなる）
+    // cap：CPU が1ターンに使える BP+DP の合計の上限
+    // bp0 / dp0：BP / DP の初期値（＝そのラウンドの最大値）、maxBp / maxDp：1ターンに使える上限
+    // あなたが DP 5 で全力で守れば耐えられる（受けるダメージは Lv2 で最大3、Lv3 で最大4）ように調整
+    const MAX_LEVEL = 3;
+    const LEVELS = {
+        1: {
+            cap: 5,
+            aggressive: { bp0: 10, dp0: 10, maxBp: 5, maxDp: 2 },
+            defensive: { bp0: 10, dp0: 10, maxBp: 2, maxDp: 5 },
+            balanced: { bp0: 10, dp0: 10, maxBp: 3, maxDp: 3 },
+            random: { bp0: 10, dp0: 10, maxBp: 5, maxDp: 5 }
+        },
+        2: {
+            cap: 7,
+            aggressive: { bp0: 13, dp0: 10, maxBp: 7, maxDp: 2 },
+            defensive: { bp0: 10, dp0: 13, maxBp: 2, maxDp: 7 },
+            balanced: { bp0: 13, dp0: 13, maxBp: 4, maxDp: 4 },
+            random: { bp0: 13, dp0: 13, maxBp: 7, maxDp: 7 }
+        },
+        3: {
+            cap: 8,
+            aggressive: { bp0: 16, dp0: 10, maxBp: 8, maxDp: 2 },
+            defensive: { bp0: 10, dp0: 16, maxBp: 2, maxDp: 8 },
+            balanced: { bp0: 16, dp0: 16, maxBp: 5, maxDp: 5 },
+            random: { bp0: 16, dp0: 16, maxBp: 8, maxDp: 8 }
+        }
+    };
+    const GAUGE_CELLS = 8; // スタート画面のゲージのマス数（1ターンの上限の最大値）
+
+    function levelConfig(type, level) {
+        return LEVELS[level][type];
+    }
 
     // 手のアイコン（線画SVG）
     const HAND_SVG = {
@@ -70,12 +103,28 @@ $(function () {
         { id: "zeroCost", rank: "silver", name: "ゼロコスト", desc: "BP 0・DP 0 でじゃんけんに勝つ" },
         { id: "firstLoss", rank: "bronze", name: "敗北から学ぶ", desc: "初めてゲームに負ける" },
         { id: "tutorial", rank: "bronze", name: "チュートリアル完了", desc: "起死回生 DEMO を体験する" },
+        { id: "levelUp", rank: "silver", name: "レベルアップ", desc: "初めて Lv2 で勝つ" },
+        { id: "lv2aggressive", rank: "silver", name: "攻撃型エキスパート", desc: "攻撃型の Lv2 に勝つ" },
+        { id: "lv2defensive", rank: "silver", name: "防御型エキスパート", desc: "防御型の Lv2 に勝つ" },
+        { id: "lv2balanced", rank: "silver", name: "バランスエキスパート", desc: "バランス型の Lv2 に勝つ" },
+        { id: "lv2random", rank: "silver", name: "カオスエキスパート", desc: "気まぐれ型の Lv2 に勝つ" },
+        { id: "peak", rank: "gold", name: "頂点への挑戦", desc: "初めて Lv3 で勝つ" },
+        { id: "lv3aggressive", rank: "gold", name: "攻撃型マスター", desc: "攻撃型の Lv3 に勝つ" },
+        { id: "lv3defensive", rank: "gold", name: "防御型マスター", desc: "防御型の Lv3 に勝つ" },
+        { id: "lv3balanced", rank: "gold", name: "バランスマスター", desc: "バランス型の Lv3 に勝つ" },
+        { id: "lv3random", rank: "gold", name: "カオスマスター", desc: "気まぐれ型の Lv3 に勝つ" },
+        { id: "champion", rank: "platinum", name: "ARENA CHAMPION", desc: "4種類すべてのCPUの Lv3 に勝つ" },
         { id: "master", rank: "platinum", name: "JANKEN MASTER", desc: "ほかのトロフィーをすべて獲得する" }
     ];
     const TROPHY_SVG = '<svg class="trophy-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 
     function defaultStore() {
-        return { v: 1, unlocked: {}, stats: { wins: 0, losses: 0, streak: 0, bestStreak: 0, guards: 0, typeWins: {} } };
+        // levels：CPU TYPE ごとに選べる最高レベル（解放状況）
+        // stats.levelWins：CPU TYPE ごとに勝ったことのある最高レベル
+        return {
+            v: 1, unlocked: {}, levels: {},
+            stats: { wins: 0, losses: 0, streak: 0, bestStreak: 0, guards: 0, typeWins: {}, levelWins: {} }
+        };
     }
 
     // ブラウザに保存した獲得状況を読み込む（保存できない環境では、ページを開いている間だけ記録）
@@ -85,6 +134,7 @@ $(function () {
             if (saved && saved.v === 1) {
                 const s = defaultStore();
                 s.unlocked = saved.unlocked || {};
+                s.levels = saved.levels || {};
                 s.stats = Object.assign(s.stats, saved.stats || {});
                 return s;
             }
@@ -155,7 +205,7 @@ $(function () {
         saveStore();
         if (!won) {
             unlock("firstLoss");
-            return;
+            return "";
         }
         unlock("firstWin");
         unlock(TYPE_TROPHY[state.personality]);
@@ -166,17 +216,57 @@ $(function () {
         if (state.cpu.roundWins === 0) unlock("straight");
         if (state.track.lostRound1) unlock("comeback");
         if (state.track.gameLifeLost === 0) unlock("perfectGame");
+
+        // レベルのトロフィー
+        const type = state.personality;
+        const level = state.level;
+        s.levelWins[type] = Math.max(s.levelWins[type] || 0, level);
+        saveStore();
+        if (level >= 2) {
+            unlock("levelUp");
+            unlock("lv2" + type);
+        }
+        if (level >= 3) {
+            unlock("peak");
+            unlock("lv3" + type);
+        }
+        if (Object.keys(PERSONALITIES).every(function (k) { return (s.levelWins[k] || 0) >= 3; })) unlock("champion");
+
+        // 次のレベルを解放（同じタイプの1つ下のレベルで勝ったら解放）
+        if (level < MAX_LEVEL && unlockedLevel(type) === level) {
+            store.levels[type] = level + 1;
+            saveStore();
+            delete selectedLevel[type]; // スタート画面では、解放したばかりのレベルを選んだ状態にする
+            showToast({
+                rank: "level",
+                head: "LEVEL UNLOCKED",
+                name: PERSONALITIES[type].name + " Lv" + (level + 1),
+                desc: "スタート画面で選べるようになりました"
+            });
+            return PERSONALITIES[type].name + " Lv" + (level + 1) + " が解放されました！";
+        }
+        return "";
+    }
+
+    // CPU TYPE ごとに選べる最高レベル
+    function unlockedLevel(type) {
+        return Math.min(MAX_LEVEL, Math.max(1, store.levels[type] || 1));
     }
 
     // 獲得の通知（画面右上に数秒表示）
     function showTrophyToast(id) {
         const t = TROPHIES.find(function (x) { return x.id === id; });
-        const $toast = $('<div class="trophy-toast" role="status">').addClass("rank-" + t.rank);
+        showToast({ rank: t.rank, head: "TROPHY UNLOCKED · " + RANK_LABEL[t.rank], name: t.name, desc: t.desc });
+    }
+
+    // 通知（トロフィー獲得・レベル解放）
+    function showToast(o) {
+        const $toast = $('<div class="trophy-toast" role="status">').addClass("rank-" + o.rank);
         $toast.append(TROPHY_SVG);
         const $body = $('<div class="tt-body">').appendTo($toast);
-        $('<span class="lbl tt-head">').text("TROPHY UNLOCKED · " + RANK_LABEL[t.rank]).appendTo($body);
-        $("<strong>").text(t.name).appendTo($body);
-        $("<small>").text(t.desc).appendTo($body);
+        $('<span class="lbl tt-head">').text(o.head).appendTo($body);
+        $("<strong>").text(o.name).appendTo($body);
+        $("<small>").text(o.desc).appendTo($body);
         $toast.appendTo("#toast-area");
         // 読み終えられるよう長めに表示（約6秒）
         setTimeout(function () { $toast.addClass("out"); }, 6000);
@@ -232,15 +322,20 @@ $(function () {
         store = defaultStore();
         newlyUnlocked = {};
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* 何もしない */ }
+        selectedLevel = {}; // レベルの解放状況も消えるので、選択も Lv1 に戻す
         renderTrophies();
+        renderTypeCards();
     }
 
-    function createFighter(name) {
+    // bpMax / dpMax：BP / DP の初期値（＝ラウンド開始時の値、CHARGE で回復できる上限）
+    function createFighter(name, bpMax, dpMax) {
         return {
             name: name,
             life: MAX_LIFE,
-            bp: MAX_POINT,
-            dp: MAX_POINT,
+            bpMax: bpMax,
+            dpMax: dpMax,
+            bp: bpMax,
+            dp: dpMax,
             roundWins: 0,
             turnWins: 0,
             hand: null,
@@ -254,9 +349,12 @@ $(function () {
         };
     }
 
-    function initGame(personalityKey) {
+    function initGame(personalityKey, level) {
+        const lv = levelConfig(personalityKey, level);
         state = {
             personality: personalityKey,
+            level: level,
+            cpuCap: LEVELS[level].cap, // CPU が1ターンに使える合計の上限
             round: 1,
             turn: 1,
             resolvedTurn: 0,
@@ -265,8 +363,8 @@ $(function () {
             sel: { bp: 0, dp: 0 },
             // トロフィー判定用の記録
             track: { lostRound1: false, roundLifeLost: 0, gameLifeLost: 0, wasAtOne: false },
-            player: createFighter("YOU"),
-            cpu: createFighter("CPU")
+            player: createFighter("YOU", MAX_POINT, MAX_POINT),
+            cpu: createFighter("CPU", lv.bp0, lv.dp0)
         };
         $("#log-list").empty();
         initRound();
@@ -276,8 +374,8 @@ $(function () {
     function initRound() {
         [state.player, state.cpu].forEach(function (f) {
             f.life = MAX_LIFE;
-            f.bp = MAX_POINT;
-            f.dp = MAX_POINT;
+            f.bp = f.bpMax;
+            f.dp = f.dpMax;
             f.hand = null;
             f.useBp = 0;
             f.useDp = 0;
@@ -329,6 +427,7 @@ $(function () {
     function decideCpuAction() {
         const cpu = state.cpu;
         const p = PERSONALITIES[state.personality];
+        const lv = levelConfig(state.personality, state.level);
         if (state.demo) {
             // デモでは必ずユーザーが勝つ：ユーザーの手に負ける手を出す
             cpu.hand = WINS_AGAINST[state.player.hand];
@@ -339,16 +438,17 @@ $(function () {
         // （CHARGE の効果は勝負の瞬間に反映する。事前に見えてしまわないように）
         cpu.charging = !state.demo && canCharge(cpu) && cpu.life >= 3 &&
             cpu.bp + cpu.dp <= 4 && Math.random() < 0.5;
-        const bpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.bp + CHARGE_AMOUNT) : cpu.bp;
-        const dpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.dp + CHARGE_AMOUNT) : cpu.dp;
-        // タイプごとの1ターンの上限を超えないようにする
-        cpu.useBp = pickPoint(Math.min(bpAvail, p.maxBp), p.bp);
-        cpu.useDp = pickPoint(Math.min(dpAvail, p.maxDp), p.dp);
-        // 1ターンの上限（合計5）を超えたら、配分の比率を保ったまま減らす
+        const bpAvail = cpu.charging ? Math.min(cpu.bpMax, cpu.bp + CHARGE_AMOUNT) : cpu.bp;
+        const dpAvail = cpu.charging ? Math.min(cpu.dpMax, cpu.dp + CHARGE_AMOUNT) : cpu.dp;
+        // タイプとレベルごとの1ターンの上限を超えないようにする
+        cpu.useBp = pickPoint(Math.min(bpAvail, lv.maxBp), p.bp);
+        cpu.useDp = pickPoint(Math.min(dpAvail, lv.maxDp), p.dp);
+        // 1ターンの合計の上限（Lv1:5 / Lv2:7 / Lv3:8）を超えたら、配分の比率を保ったまま減らす
+        const cap = state.cpuCap;
         const sum = cpu.useBp + cpu.useDp;
-        if (sum > TURN_CAP) {
-            cpu.useBp = Math.round(cpu.useBp * TURN_CAP / sum);
-            cpu.useDp = Math.min(cpu.useDp, TURN_CAP - cpu.useBp);
+        if (sum > cap) {
+            cpu.useBp = Math.round(cpu.useBp * cap / sum);
+            cpu.useDp = Math.min(cpu.useDp, cap - cpu.useBp);
         }
         // 条件を満たしていれば 50% の確率で起死回生を使う
         cpu.kishiOn = canUseKishi(cpu, state.player) && Math.random() < 0.5;
@@ -356,13 +456,13 @@ $(function () {
 
     // CHARGE（LIFE を 1 消費して BP / DP を回復）が使えるか
     function canCharge(f) {
-        return !f.charged && f.life >= 2 && (f.bp < MAX_POINT || f.dp < MAX_POINT);
+        return !f.charged && f.life >= 2 && (f.bp < f.bpMax || f.dp < f.dpMax);
     }
 
     function applyCharge(f) {
         f.life -= 1;
-        f.bp = Math.min(MAX_POINT, f.bp + CHARGE_AMOUNT);
-        f.dp = Math.min(MAX_POINT, f.dp + CHARGE_AMOUNT);
+        f.bp = Math.min(f.bpMax, f.bp + CHARGE_AMOUNT);
+        f.dp = Math.min(f.dpMax, f.dp + CHARGE_AMOUNT);
         f.charged = true;
         f.lost += 1;
     }
@@ -613,11 +713,12 @@ $(function () {
 
         if (roundWinner.roundWins >= ROUNDS_TO_WIN) {
             state.phase = "gameEnd";
-            onGameEnd(win);
+            const levelMsg = onGameEnd(win);
             showOverlay({
-                sub: "FINAL RESULT",
+                sub: "FINAL RESULT · " + PERSONALITIES[state.personality].name + " Lv" + state.level,
                 title: win ? "VICTORY" : "DEFEAT",
-                text: "ターン勝利数　YOU " + player.turnWins + " - " + cpu.turnWins + " CPU",
+                text: "ターン勝利数　YOU " + player.turnWins + " - " + cpu.turnWins + " CPU" +
+                    (levelMsg ? "　／　" + levelMsg : ""),
                 button: "PLAY AGAIN",
                 win: win,
                 newDot: roundWinner
@@ -665,9 +766,10 @@ $(function () {
         $("#" + idOf(f) + "-hearts").html(html);
     }
 
-    function renderCells($el, remaining, pending) {
+    // total：マスの数（BP / DP の最大値。CPU は Lv によって 13 や 16 になる）
+    function renderCells($el, remaining, pending, total) {
         let html = "";
-        for (let i = 0; i < MAX_POINT; i++) {
+        for (let i = 0; i < total; i++) {
             let cls = "";
             if (i < remaining - pending) cls = "on";
             else if (i < remaining) cls = "on pending";
@@ -696,8 +798,10 @@ $(function () {
             $("#" + id + "-life").text(f.life);
             $("#" + id + "-bp").text(f.bp);
             $("#" + id + "-dp").text(f.dp);
-            renderCells($("#" + id + "-bp-cells"), f.bp, isPlayer && selecting ? state.sel.bp : 0);
-            renderCells($("#" + id + "-dp-cells"), f.dp, isPlayer && selecting ? state.sel.dp : 0);
+            $("#" + id + "-bp-of").text("/" + f.bpMax);
+            $("#" + id + "-dp-of").text("/" + f.dpMax);
+            renderCells($("#" + id + "-bp-cells"), f.bp, isPlayer && selecting ? state.sel.bp : 0, f.bpMax);
+            renderCells($("#" + id + "-dp-cells"), f.dp, isPlayer && selecting ? state.sel.dp : 0, f.dpMax);
             $("#" + id + "-turn-wins").text(f.turnWins);
             $("#" + id + "-kishi-badge").toggleClass("hidden", !f.kishiUsed);
             $("#" + id).toggleClass("pinch", f.life === 1);
@@ -877,8 +981,8 @@ $(function () {
         const p = state.player;
         if (!canCharge(p)) return;
         $("#cm-life").text(p.life + " → " + (p.life - 1));
-        $("#cm-bp").text(p.bp + " → " + Math.min(MAX_POINT, p.bp + CHARGE_AMOUNT));
-        $("#cm-dp").text(p.dp + " → " + Math.min(MAX_POINT, p.dp + CHARGE_AMOUNT));
+        $("#cm-bp").text(p.bp + " → " + Math.min(p.bpMax, p.bp + CHARGE_AMOUNT));
+        $("#cm-dp").text(p.dp + " → " + Math.min(p.dpMax, p.dp + CHARGE_AMOUNT));
         chargeReturnFocus = document.activeElement;
         $("#charge-modal").removeClass("hidden");
         $("#charge-ok").trigger("focus");
@@ -930,10 +1034,11 @@ $(function () {
         render();
     }
 
-    function startGame(type) {
+    function startGame(type, level) {
+        level = Math.min(level || 1, unlockedLevel(type)); // 未解放のレベルでは始めない
         newlyUnlocked = {}; // 「NEW」表示は、次のゲームを始めたら消す
-        initGame(type);
-        $("#cpu-type-label").text(PERSONALITIES[type].name);
+        initGame(type, level);
+        $("#cpu-type-label").text(PERSONALITIES[type].name + " Lv" + level);
         $("#demo-badge").addClass("hidden");
         $("#header-info").removeClass("hidden");
         $("#start-screen").addClass("hidden");
@@ -942,7 +1047,7 @@ $(function () {
 
     // 起死回生デモ：起死回生ボタンが押せる状態から1回だけ勝負する
     function startDemo() {
-        startGame("balanced");
+        startGame("balanced", 1);
         const player = state.player;
         const cpu = state.cpu;
         state.demo = true;
@@ -982,6 +1087,7 @@ $(function () {
         $("#header-info").addClass("hidden");
         $("#battle-screen").addClass("hidden");
         renderTrophies();
+        renderTypeCards();
         $("#start-screen").removeClass("hidden");
     }
 
@@ -1000,19 +1106,57 @@ $(function () {
     $("#trophy-reset").on("click", resetTrophies);
     $("#trophy-toggle").on("click", toggleTrophyList);
 
-    // スタート画面の傾向ゲージを作る
-    $(".mini-cells").each(function () {
-        // CPU TYPE ごとの1ターンの上限（最大5）を5マスで表示
-        const n = parseInt($(this).data("n"), 10);
+    // ---------- スタート画面：CPU TYPE とレベル ----------
+    let selectedLevel = {}; // CPU TYPE ごとに選んでいるレベル（未選択なら解放済みの最高レベル）
+
+    function levelOf(type) {
+        return Math.min(selectedLevel[type] || unlockedLevel(type), unlockedLevel(type));
+    }
+
+    function gaugeHtml(n) {
         let html = "";
-        for (let i = 0; i < TURN_CAP; i++) html += '<i class="' + (i < n ? "on" : "") + '"></i>';
-        $(this).addClass($(this).data("kind")).html(html);
-    });
+        for (let i = 0; i < GAUGE_CELLS; i++) html += '<i class="' + (i < n ? "on" : "") + '"></i>';
+        return html;
+    }
+
+    // 各カードのレベル切り替え・ゲージ（1ターンの上限）・初期値を、選んでいるレベルに合わせて表示
+    function renderTypeCards() {
+        $(".ptype").each(function () {
+            const type = $(this).data("type");
+            const level = levelOf(type);
+            const open = unlockedLevel(type);
+            const lv = levelConfig(type, level);
+            const $c = $(this);
+            $c.find(".mini-cells.bp").html(gaugeHtml(lv.maxBp));
+            $c.find(".mini-cells.dp").html(gaugeHtml(lv.maxDp));
+            $c.find(".t-max.c-bp").text(lv.maxBp);
+            $c.find(".t-max.c-dp").text(lv.maxDp);
+            $c.find(".flavor").text(PERSONALITIES[type].flavor);
+            $c.find(".lv-info").text("初期 BP" + lv.bp0 + "/DP" + lv.dp0 + "・1ターン" + LEVELS[level].cap + "まで");
+            $c.find(".lv-btn").each(function () {
+                const n = parseInt($(this).data("level"), 10);
+                const locked = n > open;
+                $(this).prop("disabled", locked)
+                    .toggleClass("locked", locked)
+                    .attr("aria-pressed", n === level ? "true" : "false")
+                    .attr("title", locked ? "Lv" + (n - 1) + " で勝つと解放" : "Lv" + n + " で対戦");
+            });
+            $c.find(".ptype-main").attr("aria-label", PERSONALITIES[type].name + " Lv" + level + " で対戦を始める");
+        });
+    }
+    renderTypeCards();
 
     // ---------- イベント ----------
 
-    $(".ptype").on("click", function () {
-        startGame($(this).data("type"));
+    $(".ptype-main").on("click", function () {
+        const type = $(this).closest(".ptype").data("type");
+        startGame(type, levelOf(type));
+    });
+
+    $(".lv-btn").on("click", function () {
+        const type = $(this).closest(".ptype").data("type");
+        selectedLevel[type] = parseInt($(this).data("level"), 10);
+        renderTypeCards();
     });
 
     $(".hand-btn").on("click", function () {
@@ -1080,7 +1224,7 @@ $(function () {
         if (state === null) {
             const types = ["aggressive", "defensive", "balanced", "random"];
             const idx = ["1", "2", "3", "4"].indexOf(key);
-            if (idx >= 0) startGame(types[idx]);
+            if (idx >= 0) startGame(types[idx], levelOf(types[idx]));
             if (key === "d") startDemo();
             return;
         }
