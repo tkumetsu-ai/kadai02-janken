@@ -22,7 +22,7 @@ $(function () {
 
     // 手のアイコン（線画SVG）
     const HAND_SVG = {
-        "グー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="グー"><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>',
+        "グー": '<svg class="ic ic-gu" viewBox="1.5 5 19 19" role="img" aria-label="グー"><path d="M4 9.75a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V16a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5Z"/><path d="M7.5 9.75v2"/><path d="M11 9.75v2"/><path d="M14.5 9.75v2"/><path d="M4 15h6.5a2 2 0 0 0 2-2"/></svg>',
         "チョキ": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="チョキ"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>',
         "パー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="パー"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>'
     };
