@@ -872,9 +872,9 @@ kbd {
     font-size: 15px;
     font-weight: 700;
 }
-.hand-btn[data-hand="グー"] { --c: #00E5FF; --d: #006B78; --g: rgba(0, 229, 255, .55); }
-.hand-btn[data-hand="チョキ"] { --c: #FF2BD6; --d: #7A1466; --g: rgba(255, 43, 214, .5); }
-.hand-btn[data-hand="パー"] { --c: #FFE600; --d: #7A6E00; --g: rgba(255, 230, 0, .45); }
+.hand-btn[data-hand="0"] /* グー */ { --c: #00E5FF; --d: #006B78; --g: rgba(0, 229, 255, .55); }
+.hand-btn[data-hand="1"] /* チョキ */ { --c: #FF2BD6; --d: #7A1466; --g: rgba(255, 43, 214, .5); }
+.hand-btn[data-hand="2"] /* パー */ { --c: #FFE600; --d: #7A6E00; --g: rgba(255, 230, 0, .45); }
 .ab-pad {
     width: var(--pad);
     height: var(--pad);

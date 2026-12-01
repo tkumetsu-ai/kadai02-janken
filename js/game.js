@@ -4,9 +4,12 @@
 $(function () {
 
     // ---------- 定数 ----------
-    const HANDS = ["グー", "チョキ", "パー"];
-    // キーの手が、値の手に勝つ
-    const WINS_AGAINST = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };
+    // 手は番号で扱う（グー：0、チョキ：1、パー：2）
+    const HANDS = [0, 1, 2];
+    // 画面やログに出す手の名前（添字が手の番号）
+    const HAND_NAMES = ["グー", "チョキ", "パー"];
+    // 添字の手が、値の手に勝つ（グー→チョキ、チョキ→パー、パー→グー）
+    const WINS_AGAINST = [1, 2, 0];
 
     const MAX_LIFE = 5;
     const MAX_POINT = 10;
@@ -58,11 +61,11 @@ $(function () {
     }
 
     // 手のアイコン（線画SVG）
-    const HAND_SVG = {
-        "グー": '<svg class="ic ic-gu" viewBox="1.5 5 19 19" role="img" aria-label="グー"><path d="M4 9.75a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V16a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5Z"/><path d="M7.5 9.75v2"/><path d="M11 9.75v2"/><path d="M14.5 9.75v2"/><path d="M4 15h6.5a2 2 0 0 0 2-2"/></svg>',
-        "チョキ": '<svg class="ic ic-choki" viewBox="2.3 2.2 19 19" role="img" aria-label="チョキ"><path d="M7.2 12.2L5.3 4.6a1.5 1.5 0 0 1 2.9-.8L10 11"/><path d="M10 11l.7 1 .7-1.2"/><path d="M11.4 10.8l2.2-6.9a1.5 1.5 0 0 1 2.85.95L14.4 11.4"/><path d="M14.4 11.4c.6-.8 2.2-.9 2.9-.1.7.7.9 1.5.9 2.3V16a5 5 0 0 1-5 5h-2.5a5 5 0 0 1-5-5v-1.4c0-1.2.6-2 1.5-2.4"/><path d="M14.6 14h3.6"/><path d="M5.7 15.2c1.8.2 3.8-.2 5.3-1.2"/></svg>',
-        "パー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="パー"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>'
-    };
+    const HAND_SVG = [
+        '<svg class="ic ic-gu" viewBox="1.5 5 19 19" role="img" aria-label="グー"><path d="M4 9.75a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V16a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5Z"/><path d="M7.5 9.75v2"/><path d="M11 9.75v2"/><path d="M14.5 9.75v2"/><path d="M4 15h6.5a2 2 0 0 0 2-2"/></svg>',
+        '<svg class="ic ic-choki" viewBox="2.3 2.2 19 19" role="img" aria-label="チョキ"><path d="M7.2 12.2L5.3 4.6a1.5 1.5 0 0 1 2.9-.8L10 11"/><path d="M10 11l.7 1 .7-1.2"/><path d="M11.4 10.8l2.2-6.9a1.5 1.5 0 0 1 2.85.95L14.4 11.4"/><path d="M14.4 11.4c.6-.8 2.2-.9 2.9-.1.7.7.9 1.5.9 2.3V16a5 5 0 0 1-5 5h-2.5a5 5 0 0 1-5-5v-1.4c0-1.2.6-2 1.5-2.4"/><path d="M14.6 14h3.6"/><path d="M5.7 15.2c1.8.2 3.8-.2 5.3-1.2"/></svg>',
+        '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="パー"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>'
+    ];
     const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" class="%CLS%"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>';
 
     // ---------- 状態 ----------
@@ -625,7 +628,7 @@ $(function () {
         }
 
         if (winner !== null) winner.turnWins++;
-        res.hands = "YOU " + player.hand + "  vs  CPU " + cpu.hand;
+        res.hands = "YOU " + HAND_NAMES[player.hand] + "  vs  CPU " + HAND_NAMES[cpu.hand];
 
         // ターンログ
         const logType = kishiSuccess ? "kishi" : (winner === null ? "draw" : (winner === player ? "win" : "lose"));
@@ -635,8 +638,8 @@ $(function () {
         else logResult = loser.name + " に " + damage + " DMG";
         addLog(
             "R" + state.round + "-T" + state.turn,
-            "YOU " + player.hand + "(BP" + player.useBp + "/DP" + player.useDp + (player.kishiOn ? "/起死回生" : "") + ")" +
-            " vs CPU " + cpu.hand + "(BP" + cpu.useBp + "/DP" + cpu.useDp + (cpu.kishiOn ? "/起死回生" : "") + ") → " + logResult,
+            "YOU " + HAND_NAMES[player.hand] + "(BP" + player.useBp + "/DP" + player.useDp + (player.kishiOn ? "/起死回生" : "") + ")" +
+            " vs CPU " + HAND_NAMES[cpu.hand] + "(BP" + cpu.useBp + "/DP" + cpu.useDp + (cpu.kishiOn ? "/起死回生" : "") + ") → " + logResult,
             logType
         );
 
@@ -746,7 +749,7 @@ $(function () {
     }
 
     function setHand(id, hand) {
-        $("#" + id + "-hand").html(hand ? HAND_SVG[hand] : '<span class="q">?</span>');
+        $("#" + id + "-hand").html(hand !== null ? HAND_SVG[hand] : '<span class="q">?</span>');
     }
 
     function renderDots($el, wins, newIndex) {
@@ -1355,9 +1358,9 @@ $(function () {
         if (e.repeat && ["1", "2", "3", "k", "c"].indexOf(key) >= 0) return;
 
         switch (key) {
-            case "1": play("グー"); break;
-            case "2": play("チョキ"); break;
-            case "3": play("パー"); break;
+            case "1": play(0); break;
+            case "2": play(1); break;
+            case "3": play(2); break;
             case "q": stepSelector("bp", -1); break;
             case "w": stepSelector("bp", 1); break;
             case "a": stepSelector("dp", -1); break;
