@@ -101,7 +101,7 @@
                     <div class="trophy-bar" aria-hidden="true"><div class="fill" id="trophy-bar-fill"></div></div>
                     <span class="trophy-stats" id="trophy-stats"></span>
                     <button class="trophy-reset" id="trophy-reset">RESET</button>
-                    <!-- スマホのみ表示：一覧の開閉 -->
+                    <!-- 一覧の開閉 -->
                     <button class="trophy-toggle" id="trophy-toggle" aria-expanded="false" aria-controls="trophy-list"></button>
                 </div>
                 <ul class="trophy-list" id="trophy-list"></ul>
@@ -139,7 +139,6 @@
                         <span class="f-name">CPU</span>
                         <span class="lbl"><span class="tw-word">TURN </span>WIN <span class="num f-tw" id="cpu-turn-wins">0</span></span>
                     </div>
-                    <div class="hand-box" id="cpu-hand"><span class="q">?</span></div>
                     <div class="life-row">
                         <span class="lbl">LIFE</span>
                         <span class="hearts" id="cpu-hearts"></span>
@@ -160,7 +159,6 @@
                         <div class="cells dp" id="cpu-dp-cells"></div>
                     </div>
                     <span class="kishi-badge hidden" id="cpu-kishi-badge">起死回生 使用済</span>
-                    <span class="pop num" id="cpu-pop"></span>
                 </section>
 
                 <!-- 中央：勝負パネル -->
@@ -170,21 +168,26 @@
                         <span class="lbl" id="phase-tag">SELECT</span>
                     </div>
 
-                    <div class="clash">
-                        <div class="clash-side">
-                            <span class="lbl c-cpu">CPU</span>
+                    <!-- 出した手と、このターンの BP/DP を中央に並べる（視線を中央に集める） -->
+                    <div class="duel">
+                        <div class="duel-side duel-cpu">
+                            <span class="lbl c-cpu duel-name">CPU</span>
+                            <div class="hand-box" id="cpu-hand"><span class="q">?</span></div>
                             <div class="clash-boxes">
                                 <div class="cbox"><span class="lbl c-bp">BP</span><span class="num cnum" id="clash-cpu-bp">??</span></div>
                                 <div class="cbox"><span class="lbl c-dp">DP</span><span class="num cnum" id="clash-cpu-dp">??</span></div>
                             </div>
+                            <span class="pop num" id="cpu-pop"></span>
                         </div>
                         <span class="num vs">VS</span>
-                        <div class="clash-side you">
-                            <span class="lbl c-you">YOU</span>
+                        <div class="duel-side duel-you">
+                            <span class="lbl c-you duel-name">YOU</span>
+                            <div class="hand-box" id="player-hand"><span class="q">?</span></div>
                             <div class="clash-boxes">
-                                <div class="cbox"><span class="lbl c-bp">BP</span><span class="num cnum c-bp glow-bp" id="clash-you-bp">1</span></div>
-                                <div class="cbox"><span class="lbl c-dp">DP</span><span class="num cnum c-dp glow-dp" id="clash-you-dp">1</span></div>
+                                <div class="cbox"><span class="lbl c-bp">BP</span><span class="num cnum c-bp glow-bp" id="clash-you-bp">0</span></div>
+                                <div class="cbox"><span class="lbl c-dp">DP</span><span class="num cnum c-dp glow-dp" id="clash-you-dp">0</span></div>
                             </div>
+                            <span class="pop num" id="player-pop"></span>
                         </div>
                     </div>
 
@@ -192,7 +195,7 @@
                         <div id="c-select" class="c-mode">
                             <span class="lbl c-you">STEP 1 ポイント配分 → STEP 2 手を選ぶ</span>
                             <span class="c-select-main" id="c-select-main">BP / DP を決めて、手を選んで勝負</span>
-                            <span class="c-select-sum" id="c-select-sum">このターン　合計 2 / 5</span>
+                            <span class="c-select-sum" id="c-select-sum">このターン　合計 0 / 5</span>
                             <span class="c-select-sub">CPU の BP / DP は勝負の瞬間まで非公開</span>
                         </div>
                         <div id="c-result" class="c-mode hidden">
@@ -223,11 +226,6 @@
                             </span>
                         </div>
                     </div>
-
-                    <div class="log">
-                        <span class="lbl">LOG</span>
-                        <ol id="log-list"></ol>
-                    </div>
                 </section>
 
                 <!-- 右：YOU -->
@@ -236,7 +234,6 @@
                         <span class="f-name">YOU</span>
                         <span class="lbl"><span class="tw-word">TURN </span>WIN <span class="num f-tw" id="player-turn-wins">0</span></span>
                     </div>
-                    <div class="hand-box" id="player-hand"><span class="q">?</span></div>
                     <div class="life-row">
                         <span class="lbl">LIFE</span>
                         <span class="hearts" id="player-hearts"></span>
@@ -257,7 +254,12 @@
                         <div class="cells dp" id="player-dp-cells"></div>
                     </div>
                     <span class="kishi-badge hidden" id="player-kishi-badge">起死回生 使用済</span>
-                    <span class="pop num" id="player-pop"></span>
+                </section>
+
+                <!-- 右端：ターンログ -->
+                <section class="log panel" aria-label="ターンログ">
+                    <span class="lbl">LOG</span>
+                    <ol id="log-list"></ol>
                 </section>
             </div>
 
@@ -268,7 +270,7 @@
                     <div class="st-head"><span class="lbl c-bp">BP<small>攻撃に使う</small></span><span class="keys"><kbd>Q</kbd><kbd>W</kbd></span></div>
                     <div class="st-body">
                         <button class="stp" data-delta="-1" aria-label="BPを1減らす">−</button>
-                        <span class="num st-num c-bp glow-bp" id="sel-bp">1</span>
+                        <span class="num st-num c-bp glow-bp" id="sel-bp">0</span>
                         <button class="stp" data-delta="1" aria-label="BPを1増やす">+</button>
                     </div>
                     <span class="lbl st-max">MAX <span id="sel-bp-max">10</span><span class="cap-note hidden" id="sel-bp-cap">（合計5まで）</span></span>
@@ -278,7 +280,7 @@
                     <div class="st-head"><span class="lbl c-dp">DP<small>防御に使う</small></span><span class="keys"><kbd>A</kbd><kbd>S</kbd></span></div>
                     <div class="st-body">
                         <button class="stp" data-delta="-1" aria-label="DPを1減らす">−</button>
-                        <span class="num st-num c-dp glow-dp" id="sel-dp">1</span>
+                        <span class="num st-num c-dp glow-dp" id="sel-dp">0</span>
                         <button class="stp" data-delta="1" aria-label="DPを1増やす">+</button>
                     </div>
                     <span class="lbl st-max">MAX <span id="sel-dp-max">10</span><span class="cap-note hidden" id="sel-dp-cap">（合計5まで）</span></span>

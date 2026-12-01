@@ -207,7 +207,7 @@ $(function () {
         updateTrophyToggle();
     }
 
-    // スマホでは一覧を折りたたむ（開閉ボタンはスマホ幅のときだけ CSS で表示）
+    // トロフィー一覧は最初は折りたたみ、ボタンで開閉する（PC・スマホ共通）
     function updateTrophyToggle() {
         const open = $(".trophy-section").hasClass("open");
         const newCount = Object.keys(newlyUnlocked).length;
@@ -256,7 +256,7 @@ $(function () {
             resolvedTurn: 0,
             phase: "select", // select / roundEnd / gameEnd / demoEnd
             demo: false,     // 起死回生デモ中か
-            sel: { bp: 1, dp: 1 },
+            sel: { bp: 0, dp: 0 },
             // トロフィー判定用の記録
             track: { lostRound1: false, roundLifeLost: 0, gameLifeLost: 0, wasAtOne: false },
             player: createFighter("YOU"),
@@ -285,7 +285,7 @@ $(function () {
         state.phase = "select";
         state.track.roundLifeLost = 0;
         state.track.wasAtOne = false;
-        state.sel = { bp: 1, dp: 1 };
+        state.sel = { bp: 0, dp: 0 };
         centerMode = "select";
         clearEffects();
         setHand("cpu", null);
@@ -555,9 +555,9 @@ $(function () {
         showResult(res);
         state.resolvedTurn = state.turn;
         state.turn++;
-        // 次のターンの配分はリセット（前のターンの配分をうっかり使い回さないように）
-        state.sel.bp = Math.min(1, player.bp);
-        state.sel.dp = Math.min(1, player.dp);
+        // 次のターンの配分は 0 に戻す（前のターンの配分をうっかり使い回さないように）
+        state.sel.bp = 0;
+        state.sel.dp = 0;
         render();
 
         // 演出
