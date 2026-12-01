@@ -401,10 +401,10 @@ kbd {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border-radius: 4px;
+    border-radius: 10px;
     background: var(--you);
     color: var(--bg);
-    box-shadow: 0 0 24px rgba(0, 229, 255, .6);
+    box-shadow: 0 6px 0 #006B78, 0 0 24px rgba(0, 229, 255, .6); /* 厚み＋発光 */
     animation: zoom-in .4s cubic-bezier(.2, 1.6, .4, 1);
 }
 #demo-exit .num { font-size: clamp(20px, 3vh, 28px); letter-spacing: .2em; }
@@ -757,62 +757,124 @@ kbd {
 #log-list li.kishi .tag { color: var(--kishi); }
 
 /* ---------- 操作エリア ---------- */
+/* 操作エリア：アーケード筐体の操作パネル（深い紫の単色＋上端のシアンのネオン線＋四隅のネジ） */
 #controls {
+    --cab: #1A1033;      /* パネルの色 */
+    --cab-line: #2E1F55; /* 縁・区切り線 */
+    --cab-key: #2A1B4D;  /* 小さいボタンの色 */
+    --cab-key-line: #4B3A7A;
+    --cab-deep: #0E0820; /* 厚みの影 */
+    position: relative;
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: clamp(12px, 2vh, 20px) 24px;
+    padding: clamp(12px, 2vh, 20px) 28px;
+    background: var(--cab);
+    border: 1px solid var(--cab-line);
+    border-top: 3px solid var(--you);
+    border-radius: 12px;
+    box-shadow: 0 -6px 26px rgba(0, 229, 255, .28), 0 8px 0 var(--cab-deep);
 }
+.screw { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #3E3366; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35); }
+.screw.tl { top: 9px; left: 9px; }
+.screw.tr { top: 9px; right: 9px; }
+.screw.bl { bottom: 9px; left: 9px; }
+.screw.br { bottom: 9px; right: 9px; }
+#controls .lbl { color: #9A8FC4; }
+#controls .lbl.c-bp { color: var(--bp); }
+#controls .lbl.c-dp { color: var(--dp); }
 .step-label { display: none; }
-.divider { width: 1px; align-self: stretch; background: var(--line); }
+.divider { width: 2px; align-self: stretch; background: var(--cab-line); }
 
 .stepper { width: 220px; display: flex; flex-direction: column; gap: 6px; transition: opacity .2s; }
 .stepper.fixed { opacity: .35; }
 .st-head { display: flex; align-items: center; justify-content: space-between; }
-.st-body { display: flex; align-items: center; justify-content: space-between; }
-.st-num { font-size: clamp(44px, 7vh, 84px); line-height: 1; min-width: 1.4em; text-align: center; display: inline-block; }
+.st-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* 数字はくぼんだ表示窓に入れる */
+.st-num {
+    flex: 1;
+    font-size: clamp(36px, 5.8vh, 64px);
+    line-height: 1.1;
+    min-width: 1.4em;
+    text-align: center;
+    display: inline-block;
+    background: #07090F;
+    border: 1px solid var(--cab-line);
+    border-radius: 6px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, .85);
+}
 .st-num.bump { animation: bump .2s ease; }
 .st-max { text-align: center; }
 .stp {
     width: clamp(40px, 6vh, 52px); height: clamp(40px, 6vh, 52px);
-    border-radius: 4px;
-    border: 1px solid var(--line-2);
-    background: var(--panel-2);
+    flex-shrink: 0;
+    border-radius: 8px;
+    border: 1px solid var(--cab-key-line);
+    background: var(--cab-key);
     font-family: var(--f-num);
     font-size: 24px;
     font-weight: 700;
-    transition: border-color .15s, box-shadow .15s;
+    box-shadow: 0 4px 0 var(--cab-deep); /* 厚み */
+    transition: transform .07s, border-color .15s, box-shadow .07s;
 }
-.stp:hover:not(:disabled) { border-color: var(--you); box-shadow: 0 0 12px rgba(0, 229, 255, .4); }
+.stp:hover:not(:disabled) { border-color: var(--you); box-shadow: 0 4px 0 var(--cab-deep), 0 0 12px rgba(0, 229, 255, .4); }
+.stp:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--cab-deep); }
 .stp:disabled { opacity: .4; }
 
-#hands { flex: 1; display: flex; justify-content: center; gap: 12px; }
+/* グー・チョキ・パー：アーケードの丸い押しボタン
+   台座（.ab-pad）＋ボタン本体（.ab-cap、下に厚みの影）＋表面のつや（.ab-hl）。グラデーションは使わない */
+#hands { flex: 1; display: flex; justify-content: center; gap: clamp(18px, 2.4vw, 34px); }
 .hand-btn {
-    width: 116px;
-    height: clamp(80px, 11vh, 132px);
+    --pad: clamp(64px, 8.6vh, 100px); /* 台座の直径 */
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border-radius: 4px;
-    border: 1px solid var(--line-2);
-    background: var(--panel-2);
+    gap: 6px;
     font-size: 15px;
     font-weight: 700;
-    transition: transform .12s, border-color .12s, color .12s, box-shadow .12s;
 }
-.hand-btn svg { width: clamp(40px, 6vh, 56px); height: clamp(40px, 6vh, 56px); }
-.hand-btn:hover:not(:disabled), .hand-btn.picked {
-    border-color: var(--you);
-    color: var(--you);
-    box-shadow: 0 0 18px rgba(0, 229, 255, .45);
-    transform: translateY(-2px);
+.hand-btn[data-hand="グー"] { --c: #00E5FF; --d: #006B78; --g: rgba(0, 229, 255, .55); }
+.hand-btn[data-hand="チョキ"] { --c: #FF2BD6; --d: #7A1466; --g: rgba(255, 43, 214, .5); }
+.hand-btn[data-hand="パー"] { --c: #FFE600; --d: #7A6E00; --g: rgba(255, 230, 0, .45); }
+.ab-pad {
+    width: var(--pad);
+    height: var(--pad);
+    border-radius: 50%;
+    background: #120A26;
+    border: 5px solid #3A2D63;
+    box-shadow: inset 0 5px 12px rgba(0, 0, 0, .65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
-.hand-btn:active:not(:disabled) { transform: translateY(1px); }
-.hand-btn:disabled { opacity: .35; }
-.hand-btn.picked:disabled { opacity: 1; }
+.ab-cap {
+    position: relative;
+    width: calc(var(--pad) * .74);
+    height: calc(var(--pad) * .74);
+    border-radius: 50%;
+    background: #0D111A;
+    border: 5px solid var(--c);
+    color: var(--c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-5px);
+    box-shadow: 0 8px 0 var(--d), 0 0 22px var(--g); /* 厚み＋発光 */
+    transition: transform .07s, box-shadow .07s, opacity .15s;
+}
+.ab-hl { position: absolute; top: 12%; left: 16%; width: 34%; height: 14%; border-radius: 50%; background: rgba(255, 255, 255, .14); transform: rotate(-26deg); }
+.hand-btn svg { width: 62%; height: 62%; }
+.hb-label { color: var(--text); white-space: nowrap; }
+.hand-btn:hover:not(:disabled) .ab-cap, .hand-btn:focus-visible .ab-cap { box-shadow: 0 8px 0 var(--d), 0 0 36px var(--g); }
+.hand-btn:focus-visible { outline: none; }
+.hand-btn:focus-visible .ab-pad { border-color: var(--c); }
+/* 押したとき（選んだ手は勝負が終わるまで押された状態のまま） */
+.hand-btn:active:not(:disabled) .ab-cap, .hand-btn.picked .ab-cap { transform: translateY(3px); box-shadow: 0 0 0 var(--d), 0 0 44px var(--c); }
+.hand-btn:disabled { cursor: not-allowed; }
+.hand-btn:disabled .ab-cap { opacity: .35; box-shadow: 0 8px 0 var(--d); }
+.hand-btn:disabled .hb-label { opacity: .4; }
+.hand-btn.picked:disabled .ab-cap, .hand-btn.picked:disabled .hb-label { opacity: 1; }
 
 #kishi-btn {
     width: 184px;
@@ -822,12 +884,14 @@ kbd {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border-radius: 4px;
-    border: 1px dashed var(--line-2);
-    color: var(--dim);
+    border-radius: 10px;
+    border: 2px dashed #3E3366;
+    color: #7A6FA6;
     text-align: center;
-    transition: background .15s, color .15s;
+    transition: transform .07s, background .15s, color .15s;
 }
+#kishi-btn.ready, #kishi-btn.armed { box-shadow: 0 5px 0 #3A0A33; }
+#kishi-btn.ready:active, #kishi-btn.armed:active { transform: translateY(4px); }
 .k-title { font-size: 20px; font-weight: 900; letter-spacing: .2em; }
 .k-sub { font-size: 14px; line-height: 1.5; }
 #kishi-btn.ready { border: 1px solid var(--kishi); color: var(--kishi); animation: kready 1.4s ease-in-out infinite; }
@@ -844,18 +908,20 @@ kbd {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border-radius: 4px;
-    border: 1px dashed var(--line-2);
-    color: var(--dim);
+    border-radius: 10px;
+    border: 2px dashed #3E3366;
+    color: #7A6FA6;
     text-align: center;
-    transition: background .15s, color .15s, box-shadow .15s;
+    transition: transform .07s, background .15s, color .15s, box-shadow .15s;
 }
 .c-title { font-size: 16px; letter-spacing: .14em; }
 .c-sub { font-size: 14px; font-weight: 700; line-height: 1.4; }
 #charge-btn:disabled .c-sub span { color: inherit; }
-#charge-btn.ready { border: 1px solid var(--life); color: var(--text); }
+/* 押せるときは赤く光るボタン（厚みの影付き、押すと沈む） */
+#charge-btn.ready { background: #2A0B16; border: 2px solid var(--life); color: var(--text); box-shadow: 0 5px 0 #14040A, 0 0 14px rgba(255, 61, 90, .35); }
 #charge-btn.ready .c-title { color: var(--life); }
-#charge-btn.ready:hover, #charge-btn.ready:focus-visible { outline: none; box-shadow: 0 0 18px rgba(255, 61, 90, .45); }
+#charge-btn.ready:hover, #charge-btn.ready:focus-visible { outline: none; box-shadow: 0 5px 0 #14040A, 0 0 24px rgba(255, 61, 90, .6); }
+#charge-btn.ready:active { transform: translateY(4px); box-shadow: 0 1px 0 #14040A, 0 0 24px rgba(255, 61, 90, .6); }
 #charge-btn.charged { animation: charged .6s ease; }
 @keyframes charged {
     0% { box-shadow: 0 0 0 0 rgba(255, 61, 90, .9); background: rgba(255, 61, 90, .35); }
@@ -1185,8 +1251,15 @@ kbd {
     .st-num { font-size: 36px; }
     .stp { width: 36px; height: 40px; }
     #hands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .hand-btn { width: auto; height: 56px; flex-direction: row; gap: 6px; font-size: 15px; }
-    .hand-btn svg { width: 28px; height: 28px; }
+    /* スマホ：丸ボタンを小さくし、ラベルを横に置く */
+    .hand-btn { --pad: 50px; flex-direction: row; justify-content: center; gap: 6px; font-size: 15px; }
+    .ab-pad { border-width: 3px; }
+    .ab-cap { border-width: 3px; transform: translateY(-3px); box-shadow: 0 5px 0 var(--d), 0 0 14px var(--g); }
+    /* スマホ：数字の表示窓は幅が足りないので外し、数字だけを表示する */
+    .st-num { flex: 0 0 auto; background: none; border: none; box-shadow: none; }
+    .rule-btn { white-space: nowrap; }
+    .st-body { gap: 2px; }
+    .stp { width: 32px; height: 38px; }
     #kishi-btn { width: auto; height: 44px; flex-direction: row; gap: 12px; }
     .k-title { font-size: 16px; }
     .k-sub { font-size: 12px; }

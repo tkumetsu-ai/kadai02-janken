@@ -394,7 +394,7 @@ $(function () {
         clearEffects();
         setHand("cpu", null);
         setHand("player", null);
-        $("#c-select-main").text("ROUND " + state.round + " START — BP / DP を決めて勝負");
+        $("#c-select-main").text("ROUND " + state.round + " START");
         addLog("ROUND " + state.round, "START", "round");
         render();
     }
