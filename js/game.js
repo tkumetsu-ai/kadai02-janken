@@ -1,5 +1,5 @@
 // ============================================================
-//  JANKEN BATTLE
+//  JANKEN BATTLE ARENA
 // ============================================================
 $(function () {
 
@@ -41,6 +41,7 @@ $(function () {
     // ============================================================
     const STORAGE_KEY = "jankenBattle.trophies.v1";
     const RANK_LABEL = { bronze: "BRONZE", silver: "SILVER", gold: "GOLD", platinum: "PLATINUM" };
+    const RANK_ORDER = { bronze: 0, silver: 1, gold: 2, platinum: 3 }; // 一覧の並び順（ブロンズ→シルバー→ゴールド→プラチナ）
     const TYPE_TROPHY = { aggressive: "beatAggressive", defensive: "beatDefensive", balanced: "beatBalanced", random: "beatRandom" };
     const TROPHIES = [
         { id: "firstWin", rank: "bronze", name: "初陣の勝利", desc: "初めてゲームに勝つ" },
@@ -192,7 +193,9 @@ $(function () {
         const s = store.stats;
         $("#trophy-stats").text("通算 " + s.wins + "勝 " + s.losses + "敗・現在 " + s.streak + "連勝・最高 " + s.bestStreak + "連勝");
         const $list = $("#trophy-list").empty();
-        TROPHIES.forEach(function (t) {
+        // ランク順に並べる（同じランクの中は定義した順のまま）
+        const sorted = TROPHIES.slice().sort(function (a, b) { return RANK_ORDER[a.rank] - RANK_ORDER[b.rank]; });
+        sorted.forEach(function (t) {
             const at = store.unlocked[t.id];
             const $li = $("<li>").addClass("trophy rank-" + t.rank + (at ? " unlocked" : " locked"));
             $li.append(TROPHY_SVG);
