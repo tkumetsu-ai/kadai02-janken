@@ -162,7 +162,9 @@ $(function () {
 
         // 「じゃん・けん・ぽん！」のカウント演出
         const words = ["じゃん", "けん", "ぽん！"];
-        $("#countdown").removeClass("hidden");
+        // 操作パネルに文字が重ならないよう、パネルより上の範囲にだけ表示する
+        const ctrlTop = document.getElementById("controls").getBoundingClientRect().top;
+        $("#countdown").css("bottom", Math.max(0, window.innerHeight - ctrlTop) + "px").removeClass("hidden");
         words.forEach(function (w, i) {
             setTimeout(function () {
                 const $t = $("#countdown-text").text(w).toggleClass("go", i === words.length - 1);
@@ -196,7 +198,7 @@ $(function () {
         const res = { verdict: "", cls: "", formula: [], dmg: "", dmgCls: "", unit: "DMG", target: "" };
         const sumP = player.useBp + player.useDp;
         const sumC = cpu.useBp + cpu.useDp;
-        const sumLine = "<span><i>合計</i>YOU <b>" + sumP + "</b> (<b class='c-bp'>" + player.useBp + "</b>+<b class='c-dp'>" +
+        const sumLine = "<span><i>あいこ</i>YOU <b>" + sumP + "</b> (<b class='c-bp'>" + player.useBp + "</b>+<b class='c-dp'>" +
             player.useDp + "</b>) vs CPU <b>" + sumC + "</b> (<b class='c-bp'>" + cpu.useBp + "</b>+<b class='c-dp'>" + cpu.useDp + "</b>)</span>";
 
         if (handResult === "win") {
@@ -212,7 +214,10 @@ $(function () {
         if (winner === null) {
             // あいこ＆合計も同じ → 引き分け
             res.verdict = "DRAW"; res.cls = "draw";
-            res.formula = ["<span><i>あいこ</i>合計値も同じ</span>", sumLine];
+            res.formula = [
+                sumLine,
+                "<small class='f-note'>あいこは BP＋DP の合計で勝負。合計も同じなので引き分け</small>"
+            ];
             res.dmg = "0"; res.dmgCls = "zero"; res.unit = "DRAW"; res.target = "ダメージなし";
         } else if (winType === "hand" && winner.kishiOn) {
             // 起死回生：ダメージはなく、LIFEを入れ替えるだけ
@@ -236,17 +241,24 @@ $(function () {
                 pierce = Math.max(0, winner.useBp - loser.useDp);
                 damage = 1 + pierce;
                 res.formula = [
-                    "<span><i>基本ダメージ</i><b>1</b></span>",
-                    "<span><i>貫通</i><b class='c-bp'>BP " + winner.useBp + "</b> − <b class='c-dp'>DP " + loser.useDp + "</b> ＝ <b>" +
-                    pierce + "</b>" + (winner.useBp <= loser.useDp ? "（防御成功）" : "") + "</span>"
+                    "<span><i>ダメージ</i>基本 <b>1</b> ＋ 貫通 <b>" + pierce + "</b>" +
+                    (winner.useBp <= loser.useDp ? "（防御成功）" : "") + "</span>",
+                    "<small class='f-note'>貫通 ＝ 勝った側の攻撃 <b class='c-bp'>BP " + winner.useBp +
+                    "</b> − 負けた側の防御 <b class='c-dp'>DP " + loser.useDp + "</b>（マイナスは0）</small>"
                 ];
             } else {
                 damage = 1;
-                res.formula = ["<span><i>あいこ</i>合計値で勝負</span>", sumLine];
+                res.formula = [
+                    sumLine,
+                    "<small class='f-note'>あいこは BP＋DP の合計が大きい方の勝ち → 1ダメージ</small>"
+                ];
             }
-            res.verdict = winner === player ? "YOU WIN" : "YOU LOSE";
+            // ターンの結果は「HIT! / DAMAGED」。ラウンドの勝敗（YOU WIN / LOSE）と区別する
+            res.verdict = winner === player ? "HIT!" : "DAMAGED";
             res.cls = winner === player ? "win" : "lose";
             res.dmg = String(damage);
+            // 与えたダメージは水色、受けたダメージは赤
+            res.dmgCls = winner === player ? "dealt" : "";
             res.target = "→ " + loser.name;
             const before = loser.life;
             loser.life = Math.max(0, loser.life - damage);
@@ -290,8 +302,9 @@ $(function () {
         showResult(res);
         state.resolvedTurn = state.turn;
         state.turn++;
-        state.sel.bp = Math.min(state.sel.bp, player.bp);
-        state.sel.dp = Math.min(state.sel.dp, player.dp);
+        // 次のターンの配分はリセット（前のターンの配分をうっかり使い回さないように）
+        state.sel.bp = Math.min(1, player.bp);
+        state.sel.dp = Math.min(1, player.dp);
         render();
 
         // 演出
@@ -477,6 +490,7 @@ $(function () {
         // 起死回生ボタン
         const $k = $("#kishi-btn").removeClass("ready armed");
         $k.prop("disabled", !kishiOk || !selecting);
+        $k.attr("aria-pressed", player.kishiOn ? "true" : "false");
         if (player.kishiUsed) {
             $("#kishi-sub").html("このラウンドは<br>使用済み");
         } else if (player.kishiOn) {
@@ -496,7 +510,7 @@ $(function () {
         $("#res-hands").text(res.hands);
         $("#res-formula").html(res.formula.join(""));
         $("#res-dmg").text(res.dmg).attr("class", "num dmg-num " + res.dmgCls);
-        $("#res-unit").text(res.unit);
+        $("#res-unit").text(res.unit).attr("class", "num dmg-unit " + res.dmgCls);
         $("#res-target").text(res.target);
         $("#phase-tag").text(res.verdict).attr("class", "lbl " +
             ({ win: "c-you", lose: "c-life", kishi: "c-kishi", draw: "" })[res.cls]);
@@ -613,8 +627,23 @@ $(function () {
         render();
     }
 
+    // 対戦中に見返せるルール
+    let ruleReturnFocus = null;
+    function openRules() {
+        ruleReturnFocus = document.activeElement;
+        $("#rule-modal").removeClass("hidden");
+        $("#rule-close").trigger("focus");
+    }
+
+    function closeRules() {
+        $("#rule-modal").addClass("hidden");
+        if (ruleReturnFocus) $(ruleReturnFocus).trigger("focus");
+        ruleReturnFocus = null;
+    }
+
     function backToStart() {
         state = null;
+        closeRules();
         $("#overlay").addClass("hidden");
         $("#header-info").addClass("hidden");
         $("#battle-screen").addClass("hidden");
@@ -658,10 +687,25 @@ $(function () {
     $("#demo-btn").on("click", startDemo);
     $("#demo-exit").on("click", backToStart);
     $("#ov-btn").on("click", onOverlayButton);
+    $("#rule-btn").on("click", openRules);
+    $("#rule-close").on("click", closeRules);
+    // 背景（暗い部分）をクリックしても閉じる
+    $("#rule-modal").on("click", function (e) {
+        if (e.target === this) closeRules();
+    });
 
     // キーボード操作
     $(document).on("keydown", function (e) {
         const key = (e.key || "").toLowerCase();
+
+        // ルール表示中は Esc / Enter / R で閉じる。ほかのキーは受け付けない
+        if (!$("#rule-modal").hasClass("hidden")) {
+            if (key === "escape" || key === "enter" || key === "r") {
+                e.preventDefault();
+                closeRules();
+            }
+            return;
+        }
 
         // オーバーレイ表示中は Enter / Space のみ
         if (!$("#overlay").hasClass("hidden")) {
@@ -678,6 +722,13 @@ $(function () {
             const idx = ["1", "2", "3", "4"].indexOf(key);
             if (idx >= 0) startGame(types[idx]);
             if (key === "d") startDemo();
+            return;
+        }
+
+        // 対戦中：R でルールを開く
+        if (key === "r") {
+            e.preventDefault();
+            openRules();
             return;
         }
 

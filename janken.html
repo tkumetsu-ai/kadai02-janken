@@ -23,6 +23,7 @@
             <span class="demo-badge hidden" id="demo-badge">DEMO</span>
             <span class="lbl">CPU TYPE</span>
             <span class="header-cpu-type" id="cpu-type-label"></span>
+            <button class="rule-btn" id="rule-btn" aria-haspopup="dialog">? RULE<kbd>R</kbd></button>
         </div>
     </header>
 
@@ -37,7 +38,7 @@
             <div class="type-select">
                 <div class="type-head">
                     <span class="lbl c-you">SELECT CPU TYPE</span>
-                    <span class="lbl">PRESS <kbd>1</kbd> – <kbd>4</kbd></span>
+                    <span class="lbl kbd-hint">PRESS <kbd>1</kbd> – <kbd>4</kbd></span>
                 </div>
                 <div class="type-list">
                     <button class="ptype" data-type="aggressive">
@@ -75,7 +76,7 @@
                 <div class="rule panel">
                     <span class="lbl">DAMAGE</span>
                     <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
-                    <span class="rule-sub">引き算がマイナスなら 0。使った BP / DP は消費される（0〜残量で選択）</span>
+                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。引き算がマイナスなら 0。使った BP / DP は消費される（0〜残量で選択）</span>
                 </div>
                 <div class="rule panel">
                     <span class="lbl">DRAW</span>
@@ -122,7 +123,7 @@
                 <section class="fighter panel" id="cpu">
                     <div class="f-head">
                         <span class="f-name">CPU</span>
-                        <span class="lbl">TURN WIN <span class="num f-tw" id="cpu-turn-wins">0</span></span>
+                        <span class="lbl"><span class="tw-word">TURN </span>WIN <span class="num f-tw" id="cpu-turn-wins">0</span></span>
                     </div>
                     <div class="hand-box" id="cpu-hand"><span class="q">?</span></div>
                     <div class="life-row">
@@ -132,14 +133,14 @@
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
-                            <span class="lbl c-bp">BP<small>バトル残量</small></span>
+                            <span class="lbl c-bp">BP<small>攻撃ポイント 残り</small></span>
                             <span><span class="num pt-num c-bp glow-bp" id="cpu-bp">10</span><span class="num of">/10</span></span>
                         </div>
                         <div class="cells bp" id="cpu-bp-cells"></div>
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
-                            <span class="lbl c-dp">DP<small>ディフェンス残量</small></span>
+                            <span class="lbl c-dp">DP<small>防御ポイント 残り</small></span>
                             <span><span class="num pt-num c-dp glow-dp" id="cpu-dp">10</span><span class="num of">/10</span></span>
                         </div>
                         <div class="cells dp" id="cpu-dp-cells"></div>
@@ -173,7 +174,7 @@
                         </div>
                     </div>
 
-                    <div class="c-body">
+                    <div class="c-body" aria-live="polite">
                         <div id="c-select" class="c-mode">
                             <span class="lbl c-you">STEP 1 ポイント配分 → STEP 2 手を選ぶ</span>
                             <span class="c-select-main" id="c-select-main">BP / DP を決めて、手を選んで勝負</span>
@@ -218,7 +219,7 @@
                 <section class="fighter panel" id="player">
                     <div class="f-head">
                         <span class="f-name">YOU</span>
-                        <span class="lbl">TURN WIN <span class="num f-tw" id="player-turn-wins">0</span></span>
+                        <span class="lbl"><span class="tw-word">TURN </span>WIN <span class="num f-tw" id="player-turn-wins">0</span></span>
                     </div>
                     <div class="hand-box" id="player-hand"><span class="q">?</span></div>
                     <div class="life-row">
@@ -228,14 +229,14 @@
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
-                            <span class="lbl c-bp">BP<small>バトル残量</small></span>
+                            <span class="lbl c-bp">BP<small>攻撃ポイント 残り</small></span>
                             <span><span class="num pt-num c-bp glow-bp" id="player-bp">10</span><span class="num of">/10</span></span>
                         </div>
                         <div class="cells bp" id="player-bp-cells"></div>
                     </div>
                     <div class="pt-block">
                         <div class="pt-head">
-                            <span class="lbl c-dp">DP<small>ディフェンス残量</small></span>
+                            <span class="lbl c-dp">DP<small>防御ポイント 残り</small></span>
                             <span><span class="num pt-num c-dp glow-dp" id="player-dp">10</span><span class="num of">/10</span></span>
                         </div>
                         <div class="cells dp" id="player-dp-cells"></div>
@@ -249,7 +250,7 @@
             <div id="controls" class="panel">
                 <span class="lbl step-label">STEP 1 · ポイント配分</span>
                 <div class="stepper" data-target="bp">
-                    <div class="st-head"><span class="lbl c-bp">BP　このターン</span><span class="keys"><kbd>Q</kbd><kbd>W</kbd></span></div>
+                    <div class="st-head"><span class="lbl c-bp">BP<small>攻撃に使う</small></span><span class="keys"><kbd>Q</kbd><kbd>W</kbd></span></div>
                     <div class="st-body">
                         <button class="stp" data-delta="-1" aria-label="BPを1減らす">−</button>
                         <span class="num st-num c-bp glow-bp" id="sel-bp">1</span>
@@ -259,7 +260,7 @@
                 </div>
                 <span class="divider"></span>
                 <div class="stepper" data-target="dp">
-                    <div class="st-head"><span class="lbl c-dp">DP　このターン</span><span class="keys"><kbd>A</kbd><kbd>S</kbd></span></div>
+                    <div class="st-head"><span class="lbl c-dp">DP<small>防御に使う</small></span><span class="keys"><kbd>A</kbd><kbd>S</kbd></span></div>
                     <div class="st-body">
                         <button class="stp" data-delta="-1" aria-label="DPを1減らす">−</button>
                         <span class="num st-num c-dp glow-dp" id="sel-dp">1</span>
@@ -287,7 +288,7 @@
                     <span class="num">BACK TO START</span>
                     <span class="demo-exit-sub">デモ終了 — スタート画面に戻る <kbd>Enter</kbd></span>
                 </button>
-                <button id="kishi-btn" disabled>
+                <button id="kishi-btn" disabled aria-pressed="false">
                     <span class="k-title">起死回生</span>
                     <span class="k-sub" id="kishi-sub">LIFE 1・BP 0・DP 0<br>相手 LIFE 2以上で解放</span>
                     <kbd>K</kbd>
@@ -315,6 +316,28 @@
             </div>
             <p class="ov-text" id="ov-text"></p>
             <button id="ov-btn" class="num"><span id="ov-btn-label"></span><kbd>Enter</kbd></button>
+        </div>
+    </div>
+
+    <!-- 対戦中に見返せるルール -->
+    <div id="rule-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rule-title">
+        <div class="rule-box">
+            <div class="rule-box-head">
+                <h2 class="num" id="rule-title">RULES</h2>
+                <button class="rule-close" id="rule-close" aria-label="ルールを閉じる">CLOSE<kbd>Esc</kbd></button>
+            </div>
+            <dl class="rule-items">
+                <dt><b class="c-bp">BP</b> と <b class="c-dp">DP</b></dt>
+                <dd><b class="c-bp">BP＝攻撃</b>、<b class="c-dp">DP＝防御</b>。勝負の前に 0〜残量 の範囲で決める。使った分は消費され、ラウンドごとに 10 に戻る。</dd>
+                <dt>じゃんけんに勝つと</dt>
+                <dd>相手に <b>1 ＋（自分の<span class="c-bp">BP</span> − 相手の<span class="c-dp">DP</span>）</b> ダメージ。引き算がマイナスなら 0 として計算。</dd>
+                <dt>あいこのとき</dt>
+                <dd><span class="c-bp">BP</span>＋<span class="c-dp">DP</span> の合計が大きい方の勝ち。負けた方に 1 ダメージ。合計も同じなら引き分け。</dd>
+                <dt class="c-kishi">起死回生</dt>
+                <dd>自分の LIFE 1・BP 0・DP 0、相手の LIFE 2以上で使える。発動中にじゃんけんで勝つと <span class="c-life">LIFE</span> を入れ替える（1ラウンド1回）。</dd>
+                <dt>勝敗</dt>
+                <dd>LIFE が 0 になった方がそのラウンドの負け。3ラウンド制で、先に 2 ラウンド取った方の勝ち。</dd>
+            </dl>
         </div>
     </div>
 
