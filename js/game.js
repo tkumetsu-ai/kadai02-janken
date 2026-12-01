@@ -10,6 +10,8 @@ $(function () {
 
     const MAX_LIFE = 5;
     const MAX_POINT = 10;
+    const TURN_CAP = 5;      // 1ターンに使える BP+DP の合計の上限
+    const CHARGE_AMOUNT = 3; // CHARGE で回復する BP / DP の量（LIFE を 1 消費）
     const ROUNDS_TO_WIN = 2;
 
     // CPUの性格：BP/DPを「残量の何割」使うかの範囲 [最小, 最大]
@@ -23,7 +25,7 @@ $(function () {
     // 手のアイコン（線画SVG）
     const HAND_SVG = {
         "グー": '<svg class="ic ic-gu" viewBox="1.5 5 19 19" role="img" aria-label="グー"><path d="M4 9.75a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V16a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5Z"/><path d="M7.5 9.75v2"/><path d="M11 9.75v2"/><path d="M14.5 9.75v2"/><path d="M4 15h6.5a2 2 0 0 0 2-2"/></svg>',
-        "チョキ": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="チョキ"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>',
+        "チョキ": '<svg class="ic ic-choki" viewBox="2.3 2.2 19 19" role="img" aria-label="チョキ"><path d="M7.2 12.2L5.3 4.6a1.5 1.5 0 0 1 2.9-.8L10 11"/><path d="M10 11l.7 1 .7-1.2"/><path d="M11.4 10.8l2.2-6.9a1.5 1.5 0 0 1 2.85.95L14.4 11.4"/><path d="M14.4 11.4c.6-.8 2.2-.9 2.9-.1.7.7.9 1.5.9 2.3V16a5 5 0 0 1-5 5h-2.5a5 5 0 0 1-5-5v-1.4c0-1.2.6-2 1.5-2.4"/><path d="M14.6 14h3.6"/><path d="M5.7 15.2c1.8.2 3.8-.2 5.3-1.2"/></svg>',
         "パー": '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="パー"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>'
     };
     const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" class="%CLS%"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>';
@@ -48,7 +50,8 @@ $(function () {
             lost: 0,          // 直前のターンで失ったLIFE（ハートが砕ける演出用）
             gained: 0,        // 起死回生で増えたLIFE
             kishiOn: false,   // 今回のターンで起死回生を発動しているか
-            kishiUsed: false  // このラウンドで起死回生を使ったか
+            kishiUsed: false, // このラウンドで起死回生を使ったか
+            charged: false    // このターンで CHARGE を使ったか
         };
     }
 
@@ -81,6 +84,7 @@ $(function () {
             f.gained = 0;
             f.kishiOn = false;
             f.kishiUsed = false;
+            f.charged = false;
         });
         state.turn = 1;
         state.phase = "select";
@@ -128,10 +132,41 @@ $(function () {
         } else {
             cpu.hand = HANDS[randInt(0, HANDS.length - 1)];
         }
-        cpu.useBp = pickPoint(cpu.bp, p.bp);
-        cpu.useDp = pickPoint(cpu.dp, p.dp);
+        // ポイントが残り少なく、LIFE に余裕があれば 50% の確率で CHARGE する
+        // （CHARGE の効果は勝負の瞬間に反映する。事前に見えてしまわないように）
+        cpu.charging = !state.demo && canCharge(cpu) && cpu.life >= 3 &&
+            cpu.bp + cpu.dp <= 4 && Math.random() < 0.5;
+        const bpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.bp + CHARGE_AMOUNT) : cpu.bp;
+        const dpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.dp + CHARGE_AMOUNT) : cpu.dp;
+        cpu.useBp = pickPoint(bpAvail, p.bp);
+        cpu.useDp = pickPoint(dpAvail, p.dp);
+        // 1ターンの上限（合計5）を超えたら、配分の比率を保ったまま減らす
+        const sum = cpu.useBp + cpu.useDp;
+        if (sum > TURN_CAP) {
+            cpu.useBp = Math.round(cpu.useBp * TURN_CAP / sum);
+            cpu.useDp = Math.min(cpu.useDp, TURN_CAP - cpu.useBp);
+        }
         // 条件を満たしていれば 50% の確率で起死回生を使う
         cpu.kishiOn = canUseKishi(cpu, state.player) && Math.random() < 0.5;
+    }
+
+    // CHARGE（LIFE を 1 消費して BP / DP を回復）が使えるか
+    function canCharge(f) {
+        return !f.charged && f.life >= 2 && (f.bp < MAX_POINT || f.dp < MAX_POINT);
+    }
+
+    function applyCharge(f) {
+        f.life -= 1;
+        f.bp = Math.min(MAX_POINT, f.bp + CHARGE_AMOUNT);
+        f.dp = Math.min(MAX_POINT, f.dp + CHARGE_AMOUNT);
+        f.charged = true;
+        f.lost += 1;
+    }
+
+    // このターンで選べる上限（残量と、1ターンの合計上限の小さい方）
+    function selMax(key) {
+        const other = key === "bp" ? "dp" : "bp";
+        return Math.max(0, Math.min(state.player[key], TURN_CAP - state.sel[other]));
     }
 
     // ---------- ターン進行 ----------
@@ -143,7 +178,7 @@ $(function () {
 
         player.hand = hand;
         player.useBp = Math.min(state.sel.bp, player.bp);
-        player.useDp = Math.min(state.sel.dp, player.dp);
+        player.useDp = Math.min(state.sel.dp, player.dp, TURN_CAP - player.useBp);
         if (!canUseKishi(player, cpu)) player.kishiOn = false;
         player.lost = cpu.lost = 0;
         player.gained = cpu.gained = 0;
@@ -182,6 +217,13 @@ $(function () {
         const player = state.player;
         const cpu = state.cpu;
         stopSpin();
+
+        // CPU の CHARGE はここで反映する
+        const cpuCharged = cpu.charging;
+        if (cpuCharged) {
+            applyCharge(cpu);
+            addLog("R" + state.round + "-T" + state.turn, "CPU CHARGE：LIFE −1 → BP/DP +" + CHARGE_AMOUNT, "charge");
+        }
 
         // 手を公開
         setHand("player", player.hand);
@@ -227,7 +269,7 @@ $(function () {
             winner.life = lBefore;
             loser.life = wBefore;
             winner.gained = winner.life - wBefore;
-            loser.lost = lBefore - loser.life;
+            loser.lost += lBefore - loser.life;
             res.verdict = winner === player ? "起死回生!!" : "CPU 起死回生!!";
             res.cls = "kishi";
             res.formula = [
@@ -262,7 +304,7 @@ $(function () {
             res.target = "→ " + loser.name;
             const before = loser.life;
             loser.life = Math.max(0, loser.life - damage);
-            loser.lost = before - loser.life;
+            loser.lost += before - loser.life;  // CHARGE で減った分に加算
         }
 
         // 起死回生が不発だった場合
@@ -271,6 +313,9 @@ $(function () {
                 res.formula.push("<span class='c-kishi'>※ " + f.name + " の起死回生は不発…</span>");
             }
         });
+        if (cpuCharged) {
+            res.formula.push("<span class='c-life'>※ CPU が CHARGE（LIFE −1 → BP/DP +" + CHARGE_AMOUNT + "）</span>");
+        }
 
         if (winner !== null) winner.turnWins++;
         res.hands = "YOU " + player.hand + "  vs  CPU " + cpu.hand;
@@ -296,6 +341,9 @@ $(function () {
                 f.kishiUsed = true;
                 f.kishiOn = false;
             }
+            // CHARGE は1ターンに1回。ターンが終わったら再び使える
+            f.charged = false;
+            f.charging = false;
         });
 
         // 中央パネルに結果を表示
@@ -466,17 +514,27 @@ $(function () {
         $("#kishi-you-life").text(player.life);
         $("#kishi-cpu-life").text(cpu.life);
 
-        // ポイント選択（残量0なら0で固定）
+        // ポイント選択（残量0なら0で固定。1ターンの合計は TURN_CAP まで）
+        state.sel.bp = Math.min(state.sel.bp, player.bp);
+        state.sel.dp = Math.min(state.sel.dp, player.dp, TURN_CAP - state.sel.bp);
         ["bp", "dp"].forEach(function (key) {
-            const max = player[key];
-            if (state.sel[key] > max) state.sel[key] = max;
+            const max = selMax(key);
             $("#sel-" + key).text(state.sel[key]);
             $("#sel-" + key + "-max").text(max);
+            // 合計の上限で MAX が残量より小さくなっているときは、その理由を添える
+            $("#sel-" + key + "-cap").toggleClass("hidden", max >= player[key]);
             const $st = $('.stepper[data-target="' + key + '"]');
-            $st.toggleClass("fixed", max === 0);
+            $st.toggleClass("fixed", player[key] === 0);
             $st.find('.stp[data-delta="-1"]').prop("disabled", !selecting || state.sel[key] <= 0);
             $st.find('.stp[data-delta="1"]').prop("disabled", !selecting || state.sel[key] >= max);
         });
+        const selSum = state.sel.bp + state.sel.dp;
+        $("#c-select-sum").text("このターン　BP " + state.sel.bp + " ＋ DP " + state.sel.dp +
+            " ＝ 合計 " + selSum + " / " + TURN_CAP);
+
+        // CHARGE ボタン
+        const chargeOk = selecting && canCharge(player);
+        $("#charge-btn").prop("disabled", !chargeOk).toggleClass("ready", chargeOk);
 
         // デモ終了後は、手のボタンの代わりに「スタート画面に戻る」を表示
         const demoEnd = state.phase === "demoEnd";
@@ -581,12 +639,28 @@ $(function () {
 
     function stepSelector(key, delta) {
         if (busy || state === null || state.phase !== "select") return;
-        const max = state.player[key];
+        const max = selMax(key);
         const next = Math.max(0, Math.min(max, state.sel[key] + delta));
         if (next === state.sel[key]) return;
         state.sel[key] = next;
         render();
         restartAnimation($("#sel-" + key), "bump");
+    }
+
+    // CHARGE：LIFE を 1 消費して BP / DP を 3 ずつ回復（1ターンに1回）
+    function chargePlayer() {
+        if (busy || state === null || state.phase !== "select") return;
+        const player = state.player;
+        if (!canCharge(player)) return;
+        applyCharge(player);
+        addLog("R" + state.round + "-T" + state.turn, "YOU CHARGE：LIFE −1 → BP/DP +" + CHARGE_AMOUNT, "charge");
+        render();
+        restartAnimation($("#player-bp, #player-dp"), "bump");
+        restartAnimation($("#charge-btn"), "charged");
+        // ハートが砕ける演出は1回だけ
+        setTimeout(function () {
+            if (state) state.player.lost = 0;
+        }, 900);
     }
 
     function toggleKishi() {
@@ -684,6 +758,7 @@ $(function () {
     });
 
     $("#kishi-btn").on("click", toggleKishi);
+    $("#charge-btn").on("click", chargePlayer);
     $("#demo-btn").on("click", startDemo);
     $("#demo-exit").on("click", backToStart);
     $("#ov-btn").on("click", onOverlayButton);
@@ -741,7 +816,7 @@ $(function () {
             return;
         }
 
-        if (e.repeat && ["1", "2", "3", "k"].indexOf(key) >= 0) return;
+        if (e.repeat && ["1", "2", "3", "k", "c"].indexOf(key) >= 0) return;
 
         switch (key) {
             case "1": play("グー"); break;
@@ -752,6 +827,7 @@ $(function () {
             case "a": stepSelector("dp", -1); break;
             case "s": stepSelector("dp", 1); break;
             case "k": toggleKishi(); break;
+            case "c": chargePlayer(); break;
             default: return;
         }
         e.preventDefault();

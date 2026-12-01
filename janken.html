@@ -76,7 +76,7 @@
                 <div class="rule panel">
                     <span class="lbl">DAMAGE</span>
                     <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
-                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。引き算がマイナスなら 0。使った BP / DP は消費される（0〜残量で選択）</span>
+                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。引き算がマイナスなら 0。使った BP / DP は消費される（1ターンに使えるのは合計5まで）</span>
                 </div>
                 <div class="rule panel">
                     <span class="lbl">DRAW</span>
@@ -178,6 +178,7 @@
                         <div id="c-select" class="c-mode">
                             <span class="lbl c-you">STEP 1 ポイント配分 → STEP 2 手を選ぶ</span>
                             <span class="c-select-main" id="c-select-main">BP / DP を決めて、手を選んで勝負</span>
+                            <span class="c-select-sum" id="c-select-sum">このターン　合計 2 / 5</span>
                             <span class="c-select-sub">CPU の BP / DP は勝負の瞬間まで非公開</span>
                         </div>
                         <div id="c-result" class="c-mode hidden">
@@ -256,7 +257,7 @@
                         <span class="num st-num c-bp glow-bp" id="sel-bp">1</span>
                         <button class="stp" data-delta="1" aria-label="BPを1増やす">+</button>
                     </div>
-                    <span class="lbl st-max">MAX <span id="sel-bp-max">10</span></span>
+                    <span class="lbl st-max">MAX <span id="sel-bp-max">10</span><span class="cap-note hidden" id="sel-bp-cap">（合計5まで）</span></span>
                 </div>
                 <span class="divider"></span>
                 <div class="stepper" data-target="dp">
@@ -266,8 +267,13 @@
                         <span class="num st-num c-dp glow-dp" id="sel-dp">1</span>
                         <button class="stp" data-delta="1" aria-label="DPを1増やす">+</button>
                     </div>
-                    <span class="lbl st-max">MAX <span id="sel-dp-max">10</span></span>
+                    <span class="lbl st-max">MAX <span id="sel-dp-max">10</span><span class="cap-note hidden" id="sel-dp-cap">（合計5まで）</span></span>
                 </div>
+                <button id="charge-btn" disabled>
+                    <span class="c-title num">CHARGE</span>
+                    <span class="c-sub"><span class="c-life">LIFE −1</span><br><span class="c-bp">BP</span>・<span class="c-dp">DP</span> ＋3</span>
+                    <kbd>C</kbd>
+                </button>
                 <span class="divider"></span>
                 <span class="lbl step-label">STEP 2 · 手を選ぶ</span>
                 <div id="hands">
@@ -276,7 +282,7 @@
                         <span>グー <kbd>1</kbd></span>
                     </button>
                     <button class="hand-btn" data-hand="チョキ">
-                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>
+                        <svg class="ic ic-choki" viewBox="2.3 2.2 19 19" aria-hidden="true"><path d="M7.2 12.2L5.3 4.6a1.5 1.5 0 0 1 2.9-.8L10 11"/><path d="M10 11l.7 1 .7-1.2"/><path d="M11.4 10.8l2.2-6.9a1.5 1.5 0 0 1 2.85.95L14.4 11.4"/><path d="M14.4 11.4c.6-.8 2.2-.9 2.9-.1.7.7.9 1.5.9 2.3V16a5 5 0 0 1-5 5h-2.5a5 5 0 0 1-5-5v-1.4c0-1.2.6-2 1.5-2.4"/><path d="M14.6 14h3.6"/><path d="M5.7 15.2c1.8.2 3.8-.2 5.3-1.2"/></svg>
                         <span>チョキ <kbd>2</kbd></span>
                     </button>
                     <button class="hand-btn" data-hand="パー">
@@ -328,7 +334,9 @@
             </div>
             <dl class="rule-items">
                 <dt><b class="c-bp">BP</b> と <b class="c-dp">DP</b></dt>
-                <dd><b class="c-bp">BP＝攻撃</b>、<b class="c-dp">DP＝防御</b>。勝負の前に 0〜残量 の範囲で決める。使った分は消費され、ラウンドごとに 10 に戻る。</dd>
+                <dd><b class="c-bp">BP＝攻撃</b>、<b class="c-dp">DP＝防御</b>。勝負の前に 0〜残量 の範囲で決める。<b>1ターンに使えるのは BP＋DP 合計5まで</b>。使った分は消費され、ラウンドごとに 10 に戻る。</dd>
+                <dt class="c-life">CHARGE（回復）</dt>
+                <dd><span class="c-life">LIFE</span> を 1 消費して、<span class="c-bp">BP</span> と <span class="c-dp">DP</span> を 3 ずつ回復（上限 10）。LIFE 2以上のとき、1ターンに1回使える。CPU も使ってくる。</dd>
                 <dt>じゃんけんに勝つと</dt>
                 <dd>相手に <b>1 ＋（自分の<span class="c-bp">BP</span> − 相手の<span class="c-dp">DP</span>）</b> ダメージ。引き算がマイナスなら 0 として計算。</dd>
                 <dt>あいこのとき</dt>
