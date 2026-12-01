@@ -128,7 +128,7 @@
                 <div class="rule panel">
                     <span class="lbl c-kishi">KISHI KAISEI</span>
                     <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> 逆転</span>
-                    <span class="rule-sub">LIFE 1・BP 0・DP 0・相手 LIFE 2以上で解放（1ラウンド1回）</span>
+                    <span class="rule-sub">自分 LIFE 1・相手 LIFE 2以上で解放（1ラウンド1回）</span>
                     <button class="demo-btn" id="demo-btn">
                         <span>DEMO を体験</span><kbd>D</kbd>
                     </button>
@@ -369,7 +369,7 @@
                 </button>
                 <button id="kishi-btn" disabled aria-pressed="false">
                     <span class="k-title">起死回生</span>
-                    <span class="k-sub" id="kishi-sub">LIFE 1・BP 0・DP 0<br>相手 LIFE 2以上で解放</span>
+                    <span class="k-sub" id="kishi-sub">自分 LIFE 1・相手 LIFE<br>2以上で解放</span>
                     <kbd>K</kbd>
                 </button>
             </div>
@@ -434,7 +434,7 @@
                 <dt>あいこのとき</dt>
                 <dd><span class="c-bp">BP</span>＋<span class="c-dp">DP</span> の合計が大きい方の勝ち。負けた方に 1 ダメージ。合計も同じなら引き分け。</dd>
                 <dt class="c-kishi">起死回生</dt>
-                <dd>自分の LIFE 1・BP 0・DP 0、相手の LIFE 2以上で使える。発動中にじゃんけんで勝つと <span class="c-life">LIFE</span> を入れ替える（1ラウンド1回）。</dd>
+                <dd>自分の LIFE が 1、相手の LIFE が 2以上のときに使える。発動中にじゃんけんで勝つと <span class="c-life">LIFE</span> を入れ替える（1ラウンド1回）。</dd>
                 <dt>CPU TYPE</dt>
                 <dd>CPU が1ターンに使える上限はタイプとレベルで違う（強くなるのは CPU だけ）。<br>Lv1：合計5まで。攻撃型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 2</span>／防御型 <span class="c-bp">BP 2</span>・<span class="c-dp">DP 5</span>／バランス型 3・3／気まぐれ型 5・5<br>Lv2：合計7まで。攻撃型は <span class="c-bp">BP</span> 初期13・最大7、防御型は <span class="c-dp">DP</span> 初期13・最大7、バランス型は初期13・最大4・4、気まぐれ型は初期13・最大7・7<br>Lv3：合計8まで。攻撃型は <span class="c-bp">BP</span> 初期16・最大8、防御型は <span class="c-dp">DP</span> 初期16・最大8、バランス型は初期16・最大5・5、気まぐれ型は初期16・最大8・8<br>同じタイプの1つ下のレベルで勝つと、次のレベルが選べるようになる。</dd>
                 <dt>勝敗</dt>

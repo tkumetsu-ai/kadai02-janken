@@ -401,9 +401,9 @@ $(function () {
 
     // ---------- ルール判定 ----------
 
-    // 起死回生が使える条件
+    // 起死回生が使える条件：自分の LIFE が 1、相手の LIFE が 2 以上（1ラウンド1回）
     function canUseKishi(self, opp) {
-        return self.life === 1 && self.bp === 0 && self.dp === 0 &&
+        return self.life === 1 &&
             opp.life >= 2 && !self.kishiUsed;
     }
 
@@ -882,7 +882,7 @@ $(function () {
             $k.addClass("ready");
             $("#kishi-sub").html("使用可能！<br>押して発動");
         } else {
-            $("#kishi-sub").html("LIFE 1・BP 0・DP 0<br>相手 LIFE 2以上で解放");
+            $("#kishi-sub").html("自分 LIFE 1・相手 LIFE<br>2以上で解放");
         }
     }
 
@@ -1053,8 +1053,8 @@ $(function () {
         state.demo = true;
         state.turn = 7;
         player.life = 1;   // LIFE 1
-        player.bp = 0;     // BP 0
-        player.dp = 0;     // DP 0
+        player.bp = 0;     // ポイントも使い切った、追い込まれた状況
+        player.dp = 0;
         cpu.life = 4;      // 相手 LIFE 2以上
         cpu.bp = 3;
         cpu.dp = 2;
