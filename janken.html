@@ -50,30 +50,30 @@
                     <button class="ptype" data-type="aggressive">
                         <span class="ptype-head"><kbd>1</kbd><span class="lbl">AGGRESSIVE</span></span>
                         <strong>攻撃型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="8" data-kind="bp"></span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="2" data-kind="dp"></span></span>
-                        <small>BP を多めに使い、貫通ダメージを狙ってくる</small>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="5" data-kind="bp"></span><span class="num t-max c-bp">5</span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="2" data-kind="dp"></span><span class="num t-max c-dp">2</span></span>
+                        <small>BP は最大5、DP は最大2。攻めに全振りしてくる</small>
                     </button>
                     <button class="ptype" data-type="defensive">
                         <span class="ptype-head"><kbd>2</kbd><span class="lbl">DEFENSIVE</span></span>
                         <strong>防御型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="2" data-kind="bp"></span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="8" data-kind="dp"></span></span>
-                        <small>DP を厚く積み、ダメージを最小限に抑える</small>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="2" data-kind="bp"></span><span class="num t-max c-bp">2</span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="5" data-kind="dp"></span><span class="num t-max c-dp">5</span></span>
+                        <small>BP は最大2、DP は最大5。守りを固めて粘る</small>
                     </button>
                     <button class="ptype" data-type="balanced">
                         <span class="ptype-head"><kbd>3</kbd><span class="lbl">BALANCED</span></span>
                         <strong>バランス型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="4" data-kind="bp"></span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="4" data-kind="dp"></span></span>
-                        <small>BP と DP を均等に使う、読みにくい相手</small>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="3" data-kind="bp"></span><span class="num t-max c-bp">3</span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="3" data-kind="dp"></span><span class="num t-max c-dp">3</span></span>
+                        <small>BP・DP とも最大3。堅実で読みにくい</small>
                     </button>
                     <button class="ptype" data-type="random">
                         <span class="ptype-head"><kbd>4</kbd><span class="lbl">CHAOS</span></span>
                         <strong>気まぐれ型</strong>
-                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="6" data-kind="bp"></span></span>
-                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="6" data-kind="dp"></span></span>
-                        <small>配分は完全にランダム。何が来るか分からない</small>
+                        <span class="tendency"><span class="lbl c-bp">BP</span><span class="mini-cells" data-n="5" data-kind="bp"></span><span class="num t-max c-bp">5</span></span>
+                        <span class="tendency"><span class="lbl c-dp">DP</span><span class="mini-cells" data-n="5" data-kind="dp"></span><span class="num t-max c-dp">5</span></span>
+                        <small>BP・DP とも最大5（合計5まで）。何が来るか分からない</small>
                     </button>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                 <div class="rule panel">
                     <span class="lbl">DAMAGE</span>
                     <span class="rule-main mono">1 ＋ ( <b class="c-bp">勝者BP</b> − <b class="c-dp">敗者DP</b> )</span>
-                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。引き算がマイナスなら 0。使った BP / DP は消費される（1ターンに使えるのは合計5まで）</span>
+                    <span class="rule-sub"><b class="c-bp">BP＝攻撃</b>・<b class="c-dp">DP＝防御</b>。マイナスは 0。使った分は消費（1ターン合計5まで）</span>
                 </div>
                 <div class="rule panel">
                     <span class="lbl">DRAW</span>
@@ -91,11 +91,16 @@
                 </div>
                 <div class="rule panel">
                     <span class="lbl c-kishi">KISHI KAISEI</span>
-                    <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> を入れ替え</span>
+                    <span class="rule-main">起死回生：勝てば <span class="c-life">LIFE</span> 逆転</span>
                     <span class="rule-sub">LIFE 1・BP 0・DP 0・相手 LIFE 2以上で解放（1ラウンド1回）</span>
                     <button class="demo-btn" id="demo-btn">
-                        <span>起死回生 DEMO を体験</span><kbd>D</kbd>
+                        <span>DEMO を体験</span><kbd>D</kbd>
                     </button>
+                </div>
+                <div class="rule panel">
+                    <span class="lbl c-life">CHARGE</span>
+                    <span class="rule-main"><span class="c-life">LIFE −1</span> で <b class="c-bp">BP</b>・<b class="c-dp">DP</b> を ＋3 回復</span>
+                    <span class="rule-sub">LIFE 2以上のとき、1ターンに1回。BP / DP の上限は 10。押すと確認が出る</span>
                 </div>
             </div>
 
@@ -219,6 +224,16 @@
                                     </span>
                                 </div>
                             </div>
+                        </div>
+                        <!-- CHARGE した直後の表示 -->
+                        <div id="c-charge" class="c-mode hidden">
+                            <span class="num charge-title">CHARGE!</span>
+                            <span class="charge-detail">
+                                <span class="c-life">LIFE <b class="num" id="cc-life">5 → 4</b></span>
+                                <span class="c-bp">BP <b class="num" id="cc-bp">0 → 3</b></span>
+                                <span class="c-dp">DP <b class="num" id="cc-dp">0 → 3</b></span>
+                            </span>
+                            <span class="c-select-sum" id="c-charge-sum">このターン　合計 0 / 5</span>
                         </div>
                         <div id="c-kishi" class="c-mode hidden">
                             <span class="kishi-title glitch">起死回生</span>
@@ -349,6 +364,23 @@
         </div>
     </div>
 
+    <!-- CHARGE の確認 -->
+    <div id="charge-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="charge-modal-title">
+        <div class="charge-box">
+            <h2 class="num" id="charge-modal-title">CHARGE?</h2>
+            <p class="charge-q">LIFE を 1 消費して、BP と DP を 3 ずつ回復します。よろしいですか？</p>
+            <dl class="charge-preview">
+                <dt class="c-life">LIFE</dt><dd class="num" id="cm-life">5 → 4</dd>
+                <dt class="c-bp">BP</dt><dd class="num" id="cm-bp">0 → 3</dd>
+                <dt class="c-dp">DP</dt><dd class="num" id="cm-dp">0 → 3</dd>
+            </dl>
+            <div class="charge-actions">
+                <button class="cm-cancel" id="charge-cancel">やめる<kbd>Esc</kbd></button>
+                <button class="cm-ok" id="charge-ok">CHARGE する<kbd>Enter</kbd></button>
+            </div>
+        </div>
+    </div>
+
     <!-- 対戦中に見返せるルール -->
     <div id="rule-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rule-title">
         <div class="rule-box">
@@ -367,6 +399,8 @@
                 <dd><span class="c-bp">BP</span>＋<span class="c-dp">DP</span> の合計が大きい方の勝ち。負けた方に 1 ダメージ。合計も同じなら引き分け。</dd>
                 <dt class="c-kishi">起死回生</dt>
                 <dd>自分の LIFE 1・BP 0・DP 0、相手の LIFE 2以上で使える。発動中にじゃんけんで勝つと <span class="c-life">LIFE</span> を入れ替える（1ラウンド1回）。</dd>
+                <dt>CPU TYPE</dt>
+                <dd>CPU が1ターンに使える上限はタイプごとに違う。攻撃型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 2</span>／防御型 <span class="c-bp">BP 2</span>・<span class="c-dp">DP 5</span>／バランス型 <span class="c-bp">BP 3</span>・<span class="c-dp">DP 3</span>／気まぐれ型 <span class="c-bp">BP 5</span>・<span class="c-dp">DP 5</span>（いずれも合計5まで）。</dd>
                 <dt>勝敗</dt>
                 <dd>LIFE が 0 になった方がそのラウンドの負け。3ラウンド制で、先に 2 ラウンド取った方の勝ち。</dd>
             </dl>

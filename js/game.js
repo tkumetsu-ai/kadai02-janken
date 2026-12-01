@@ -15,11 +15,13 @@ $(function () {
     const ROUNDS_TO_WIN = 2;
 
     // CPUの性格：BP/DPを「残量の何割」使うかの範囲 [最小, 最大]
+    // maxBp / maxDp：そのタイプが1ターンに使える BP / DP の上限
+    // bp / dp：使える量（残量と上限の小さい方）のうち、何割を使うかの範囲 [最小, 最大]
     const PERSONALITIES = {
-        aggressive: { name: "攻撃型", bp: [0.4, 0.9], dp: [0.0, 0.3] },
-        defensive: { name: "防御型", bp: [0.0, 0.3], dp: [0.4, 0.9] },
-        balanced: { name: "バランス型", bp: [0.15, 0.5], dp: [0.15, 0.5] },
-        random: { name: "気まぐれ型", bp: [0.0, 1.0], dp: [0.0, 1.0] }
+        aggressive: { name: "攻撃型", maxBp: 5, maxDp: 2, bp: [0.6, 1.0], dp: [0.0, 1.0] },
+        defensive: { name: "防御型", maxBp: 2, maxDp: 5, bp: [0.0, 1.0], dp: [0.6, 1.0] },
+        balanced: { name: "バランス型", maxBp: 3, maxDp: 3, bp: [0.3, 1.0], dp: [0.3, 1.0] },
+        random: { name: "気まぐれ型", maxBp: 5, maxDp: 5, bp: [0.0, 1.0], dp: [0.0, 1.0] }
     };
 
     // 手のアイコン（線画SVG）
@@ -176,8 +178,9 @@ $(function () {
         $("<strong>").text(t.name).appendTo($body);
         $("<small>").text(t.desc).appendTo($body);
         $toast.appendTo("#toast-area");
-        setTimeout(function () { $toast.addClass("out"); }, 3600);
-        setTimeout(function () { $toast.remove(); }, 4000);
+        // 読み終えられるよう長めに表示（約6秒）
+        setTimeout(function () { $toast.addClass("out"); }, 6000);
+        setTimeout(function () { $toast.remove(); }, 6400);
     }
 
     function formatDate(iso) {
@@ -338,8 +341,9 @@ $(function () {
             cpu.bp + cpu.dp <= 4 && Math.random() < 0.5;
         const bpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.bp + CHARGE_AMOUNT) : cpu.bp;
         const dpAvail = cpu.charging ? Math.min(MAX_POINT, cpu.dp + CHARGE_AMOUNT) : cpu.dp;
-        cpu.useBp = pickPoint(bpAvail, p.bp);
-        cpu.useDp = pickPoint(dpAvail, p.dp);
+        // タイプごとの1ターンの上限を超えないようにする
+        cpu.useBp = pickPoint(Math.min(bpAvail, p.maxBp), p.bp);
+        cpu.useDp = pickPoint(Math.min(dpAvail, p.maxDp), p.dp);
         // 1ターンの上限（合計5）を超えたら、配分の比率を保ったまま減らす
         const sum = cpu.useBp + cpu.useDp;
         if (sum > TURN_CAP) {
@@ -717,11 +721,16 @@ $(function () {
                 $("#clash-cpu-bp, #clash-cpu-dp").text("??").attr("class", "num cnum hidden-val");
             }
             const armed = player.kishiOn;
-            $("#phase-tag").text(armed ? "KISHI KAISEI" : "SELECT").attr("class", "lbl " + (armed ? "c-kishi" : ""));
+            const charged = centerMode === "charge";
+            $("#phase-tag").text(armed ? "KISHI KAISEI" : (charged ? "CHARGE" : "SELECT"))
+                .attr("class", "lbl " + (armed ? "c-kishi" : (charged ? "c-life" : "")));
         }
+        // 中央パネル：結果 / CHARGE 直後 / 起死回生 発動中 / 配分中 のどれか1つを表示
+        const showKishi = centerMode !== "result" && player.kishiOn;
         $("#c-result").toggleClass("hidden", centerMode !== "result");
-        $("#c-kishi").toggleClass("hidden", centerMode === "result" || !player.kishiOn);
-        $("#c-select").toggleClass("hidden", centerMode === "result" || player.kishiOn);
+        $("#c-charge").toggleClass("hidden", centerMode !== "charge" || showKishi);
+        $("#c-kishi").toggleClass("hidden", !showKishi);
+        $("#c-select").toggleClass("hidden", centerMode !== "select" || showKishi);
         $("#kishi-you-life").text(player.life);
         $("#kishi-cpu-life").text(cpu.life);
 
@@ -740,7 +749,7 @@ $(function () {
             $st.find('.stp[data-delta="1"]').prop("disabled", !selecting || state.sel[key] >= max);
         });
         const selSum = state.sel.bp + state.sel.dp;
-        $("#c-select-sum").text("このターン　BP " + state.sel.bp + " ＋ DP " + state.sel.dp +
+        $("#c-select-sum, #c-charge-sum").text("このターン　BP " + state.sel.bp + " ＋ DP " + state.sel.dp +
             " ＝ 合計 " + selSum + " / " + TURN_CAP);
 
         // CHARGE ボタン
@@ -861,11 +870,42 @@ $(function () {
     }
 
     // CHARGE：LIFE を 1 消費して BP / DP を 3 ずつ回復（1ターンに1回）
+    // CHARGE ボタン：まず確認画面を出す
+    let chargeReturnFocus = null;
+    function openChargeConfirm() {
+        if (busy || state === null || state.phase !== "select") return;
+        const p = state.player;
+        if (!canCharge(p)) return;
+        $("#cm-life").text(p.life + " → " + (p.life - 1));
+        $("#cm-bp").text(p.bp + " → " + Math.min(MAX_POINT, p.bp + CHARGE_AMOUNT));
+        $("#cm-dp").text(p.dp + " → " + Math.min(MAX_POINT, p.dp + CHARGE_AMOUNT));
+        chargeReturnFocus = document.activeElement;
+        $("#charge-modal").removeClass("hidden");
+        $("#charge-ok").trigger("focus");
+    }
+
+    function closeChargeConfirm() {
+        $("#charge-modal").addClass("hidden");
+        if (chargeReturnFocus) $(chargeReturnFocus).trigger("focus");
+        chargeReturnFocus = null;
+    }
+
+    function confirmCharge() {
+        closeChargeConfirm();
+        chargePlayer();
+    }
+
     function chargePlayer() {
         if (busy || state === null || state.phase !== "select") return;
         const player = state.player;
         if (!canCharge(player)) return;
+        const before = { life: player.life, bp: player.bp, dp: player.dp };
         applyCharge(player);
+        // 中央パネルを「CHARGE!」表示に切り替える（前のターンの結果は消す）
+        $("#cc-life").text(before.life + " → " + player.life);
+        $("#cc-bp").text(before.bp + " → " + player.bp);
+        $("#cc-dp").text(before.dp + " → " + player.dp);
+        centerMode = "charge";
         addLog("R" + state.round + "-T" + state.turn, "YOU CHARGE：LIFE −1 → BP/DP +" + CHARGE_AMOUNT, "charge");
         // CHARGE で減らした LIFE も「完全勝利」の判定では減らしたものとして数える
         state.track.roundLifeLost += 1;
@@ -937,6 +977,7 @@ $(function () {
     function backToStart() {
         state = null;
         closeRules();
+        $("#charge-modal").addClass("hidden");
         $("#overlay").addClass("hidden");
         $("#header-info").addClass("hidden");
         $("#battle-screen").addClass("hidden");
@@ -961,9 +1002,10 @@ $(function () {
 
     // スタート画面の傾向ゲージを作る
     $(".mini-cells").each(function () {
+        // CPU TYPE ごとの1ターンの上限（最大5）を5マスで表示
         const n = parseInt($(this).data("n"), 10);
         let html = "";
-        for (let i = 0; i < 10; i++) html += '<i class="' + (i < n ? "on" : "") + '"></i>';
+        for (let i = 0; i < TURN_CAP; i++) html += '<i class="' + (i < n ? "on" : "") + '"></i>';
         $(this).addClass($(this).data("kind")).html(html);
     });
 
@@ -983,7 +1025,13 @@ $(function () {
     });
 
     $("#kishi-btn").on("click", toggleKishi);
-    $("#charge-btn").on("click", chargePlayer);
+    $("#charge-btn").on("click", openChargeConfirm);
+    $("#charge-ok").on("click", confirmCharge);
+    $("#charge-cancel").on("click", closeChargeConfirm);
+    // 背景（暗い部分）をクリックしてもやめる
+    $("#charge-modal").on("click", function (e) {
+        if (e.target === this) closeChargeConfirm();
+    });
     $("#demo-btn").on("click", startDemo);
     $("#demo-exit").on("click", backToStart);
     $("#ov-btn").on("click", onOverlayButton);
@@ -997,6 +1045,18 @@ $(function () {
     // キーボード操作
     $(document).on("keydown", function (e) {
         const key = (e.key || "").toLowerCase();
+
+        // CHARGE の確認中は Enter で実行、Esc でやめる。ほかのキーは受け付けない
+        if (!$("#charge-modal").hasClass("hidden")) {
+            if (key === "enter") {
+                e.preventDefault();
+                confirmCharge();
+            } else if (key === "escape") {
+                e.preventDefault();
+                closeChargeConfirm();
+            }
+            return;
+        }
 
         // ルール表示中は Esc / Enter / R で閉じる。ほかのキーは受け付けない
         if (!$("#rule-modal").hasClass("hidden")) {
@@ -1052,7 +1112,7 @@ $(function () {
             case "a": stepSelector("dp", -1); break;
             case "s": stepSelector("dp", 1); break;
             case "k": toggleKishi(); break;
-            case "c": chargePlayer(); break;
+            case "c": openChargeConfirm(); break;
             default: return;
         }
         e.preventDefault();

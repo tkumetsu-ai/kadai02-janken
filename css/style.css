@@ -215,11 +215,12 @@ kbd {
 .tendency { display: flex; align-items: center; gap: 10px; }
 .tendency .lbl { width: 22px; }
 .mini-cells { flex: 1; display: flex; gap: 3px; }
+.t-max { width: 1.2em; text-align: right; font-size: 18px; } /* 1ターンに使える上限の数字 */
 .mini-cells i { flex: 1; height: 10px; background: var(--empty); }
 .mini-cells.bp i.on { background: var(--bp); }
 .mini-cells.dp i.on { background: var(--dp); }
 
-.rule-list { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.rule-list { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .rule { padding: clamp(12px, 1.8vh, 18px) 22px; display: flex; flex-direction: column; gap: clamp(6px, 1vh, 10px); }
 .rule-main { font-size: 16px; font-weight: 700; }
 .rule-sub { font-size: 15px; color: var(--muted); }
@@ -636,6 +637,59 @@ kbd {
 .kishi-swap .num { font-size: 16px; }
 .kishi-swap .c-life, .kishi-swap .c-kishi { font-size: 34px; }
 
+/* CHARGE 直後の中央パネル */
+#c-charge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--life);
+    border-radius: 4px;
+    background: #1A0B10;
+    text-align: center;
+    padding: 12px;
+}
+.charge-title { font-size: clamp(28px, 4.4vh, 40px); letter-spacing: .14em; color: var(--life); text-shadow: 0 0 22px rgba(255, 61, 90, .8); }
+.charge-detail { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 15px; font-weight: 700; }
+.charge-detail b { font-size: 20px; margin-left: 6px; }
+
+/* CHARGE の確認画面 */
+#charge-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(7, 9, 15, .85);
+    animation: fade-in .2s ease;
+}
+.charge-box {
+    width: min(440px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px;
+    background: var(--panel);
+    border: 1px solid var(--life);
+    border-radius: 4px;
+    box-shadow: 0 0 50px rgba(255, 61, 90, .3);
+    animation: zoom-in .3s cubic-bezier(.2, 1.6, .4, 1);
+}
+.charge-box h2 { font-size: 28px; letter-spacing: .2em; color: var(--life); }
+.charge-q { font-size: 16px; line-height: 1.6; }
+.charge-preview { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; padding: 14px 18px; background: var(--panel-2); border-radius: 4px; }
+.charge-preview dt { font-family: var(--f-num); font-weight: 700; letter-spacing: .15em; }
+.charge-preview dd { font-size: 20px; }
+.charge-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.charge-actions button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 4px; font-size: 16px; font-weight: 700; }
+.cm-cancel { border: 1px solid var(--line-2); color: var(--muted); }
+.cm-cancel:hover, .cm-cancel:focus-visible { outline: none; border-color: var(--text); color: var(--text); }
+.cm-ok { background: var(--life); color: var(--bg); }
+.cm-ok kbd { color: var(--bg); border-color: var(--bg); }
+.cm-ok:hover, .cm-ok:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; box-shadow: 0 0 20px rgba(255, 61, 90, .6); }
 /* ログは右端の列。高さいっぱいに使い、あふれたらスクロール */
 .log {
     min-width: 0;
@@ -954,17 +1008,23 @@ kbd {
 
 /* 高さが低めのPC：スタート画面を1画面に収めるため、さらに詰める */
 @media (max-height: 860px) and (min-width: 1101px) {
-    #start-screen { gap: clamp(10px, 1.8vh, 20px); }
+    #start-screen { gap: clamp(10px, 1.8vh, 20px); padding-top: 12px; padding-bottom: 8px; }
     .hero-title { font-size: clamp(40px, 6.5vh, 60px); }
     .hh { width: 36px; height: 36px; }
     .ptype { gap: 6px; }
     .ptype small, .rule-sub { line-height: 1.4; }
-    .demo-btn { padding: 6px 14px; }
+    .demo-btn { padding: 6px 14px; margin-top: 0; }
+    .hero { gap: 4px; }
+    .type-select { gap: 8px; }
 }
 
 /* 横幅が狭めのPC：カードの「TURN WIN」を「WIN」に短くして1行に収める */
 @media (max-width: 1366px) {
     .tw-word { display: none; }
+    /* スタート画面のルール4列：列が細くなるので文字を少し小さく */
+    .rule-main { font-size: 15px; }
+    .rule-sub { font-size: 14px; }
+    .demo-btn { font-size: 14px; padding: 6px 12px; white-space: nowrap; }
 }
 
 /* ============================================================
